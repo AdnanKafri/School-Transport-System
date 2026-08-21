@@ -53,8 +53,8 @@ class TripService {
     public function create_Trip($data)
     {
         try {
-            $startTime = $data['start_date'];
-            $endTime = $data['end_date'];
+            $startTime = $data['start_date'] ?? '00:00';
+            $endTime = $data['end_date'] ?? '00:00';
 
             // التحقق من وجود رحلة توصيل بنفس المسار والباص
             if ($data['name'] === 'delivery') {
@@ -64,7 +64,7 @@ class TripService {
                                           ->where('level',$data['level'])
                                           ->exists();
                 if ($existingTripByPath) {
-                    return redirect()->back()->withErrors(['error' => 'هذا المسار مرتبط برحلة توصيل أخرى مسبقاً']);
+                    return redirect()->back()->withInput($data)->withErrors(['path_id' => 'هذا المسار مرتبط برحلة توصيل أخرى مسبقاً']);
                 }
 
                 $existingTripByBus = Trip::where('name', 'delivery')
@@ -73,7 +73,7 @@ class TripService {
                                          ->where('level',$data['level'])
                                          ->exists();
                 if ($existingTripByBus) {
-                    return redirect()->back()->withErrors(['error' => 'هذا الباص مرتبط برحلة توصيل أخرى مسبقاً']);
+                    return redirect()->back()->withInput($data)->withErrors(['bus_id' => 'هذا الباص مرتبط برحلة توصيل أخرى مسبقاً']);
                 }
 
                 $existingTrips = Trip::where('name', 'delivery')
@@ -83,26 +83,26 @@ class TripService {
 
                 // التحقق من الطالب
                 $existingStudent = StudentTrip::whereIn('trip_id', $existingTrips)
-                                              ->where('student_id', $data['students'])
+                                              ->whereIn('student_id', $data['students'])
                                               ->exists();
                 if ($existingStudent) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا الطالب إلى رحلة توصيل أخرى مسبقاً']);
+                    return redirect()->back()->withInput($data)->withErrors(['students' => 'تم إضافة طالب محدد إلى رحلة توصيل أخرى مسبقاً']);
                 }
 
                 // التحقق من المشرف
                 $existingSupervisor = TripUser::whereIn('trip_id', $existingTrips)
-                                              ->where('user_id', $data['supervisors'])
+                                              ->whereIn('user_id', $data['supervisors'])
                                               ->exists();
                 if ($existingSupervisor) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا المشرف إلى رحلة توصيل أخرى مسبقاً']);
+                    return redirect()->back()->withInput($data)->withErrors(['supervisors' => 'تم إضافة مشرف محدد إلى رحلة توصيل أخرى مسبقاً']);
                 }
 
                 // التحقق من السائق
                 $existingDriver = DriverTrip::whereIn('trip_id', $existingTrips)
-                                            ->where('driver_id', $data['drivers'])
+                                            ->whereIn('driver_id', $data['drivers'])
                                             ->exists();
                 if ($existingDriver) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا السائق إلى رحلة توصيل أخرى مسبقاً']);
+                    return redirect()->back()->withInput($data)->withErrors(['drivers' => 'تم إضافة سائق محدد إلى رحلة توصيل أخرى مسبقاً']);
                 }
 
                 // Check for time conflicts on the same bus
@@ -120,7 +120,7 @@ class TripService {
                                         ->exists();
 
                 if ($conflictingTrip) {
-                return redirect()->back()->withErrors(['error' => 'يوجد تضارب في وقت الرحلة مع رحلة أخرى لنفس الباص']);
+                return redirect()->back()->withInput($data)->withErrors(['start_date' => 'يوجد تضارب في وقت الرحلة مع رحلة أخرى لنفس الباص']);
                 }
 
             }elseif($data['name'] === 'school'){
@@ -135,7 +135,7 @@ class TripService {
                                               ->where('student_id', $data['students'])
                                               ->exists();
                 if ($existingStudent) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا الطالب إلى رحلة  مدرسية أخرى بتاريخ اليوم']);
+                    return redirect()->back()->withInput($data)->withErrors(['students' => 'تم إضافة طالب محدد إلى رحلة مدرسية أخرى بتاريخ اليوم']);
                 }
 
                 // التحقق من المشرف
@@ -143,7 +143,7 @@ class TripService {
                                                     ->where('user_id', $data['supervisors'])
                                                     ->exists();
                 if ($existingSupervisor) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا المشرف إلى رحلة مدرسية أخرى بتاريخ اليوم']);
+                    return redirect()->back()->withInput($data)->withErrors(['supervisors' => 'تم إضافة مشرف محدد إلى رحلة مدرسية أخرى بتاريخ اليوم']);
                 }
 
                 // التحقق من السائق
@@ -151,7 +151,7 @@ class TripService {
                                             ->where('driver_id', $data['drivers'])
                                             ->exists();
                 if ($existingDriver) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا السائق إلى رحلة مدرسية أخرى بتاريخ اليوم']);
+                    return redirect()->back()->withInput($data)->withErrors(['drivers' => 'تم إضافة سائق محدد إلى رحلة مدرسية أخرى بتاريخ اليوم']);
                 }
 
                  // التحقق من الباص
@@ -161,13 +161,13 @@ class TripService {
                                     ->whereDate('created_at', now()->toDateString())
                                     ->exists();
                 if ($existingBus) {
-                    return redirect()->back()->withErrors(['error' => 'تم استخدام هذا الباص في رحلة مدرسية أخرى بتاريخ اليوم']);
+                    return redirect()->back()->withInput($data)->withErrors(['bus_id' => 'تم استخدام هذا الباص في رحلة مدرسية أخرى بتاريخ اليوم']);
                 }
             }
 
             $bus = Bus::find($data['bus_id']);
             if (count($data['students']) > $bus->number_of_seats) {
-                return redirect()->back()->withErrors(['error' => 'عدد الطلاب يجب أن يساوي عدد مقاعد الباص ']);
+                return redirect()->back()->withInput($data)->withErrors(['students' => 'عدد الطلاب يتجاوز عدد مقاعد الباص']);
             }
 
 
@@ -190,7 +190,7 @@ class TripService {
             return redirect()->back()->with('success', 'تم إنشاء الرحلة بنجاح');
         } catch (\Exception $e) {
             Log::error('Error creating trip: ' . $e->getMessage());
-            return redirect()->back()->withErrors(['error' => 'حدث خطأ أثناء إنشاء الرحلة: ' . $e->getMessage()]);
+            return redirect()->back()->withInput($data ?? [])->withErrors(['error' => 'حدث خطأ أثناء إنشاء الرحلة: ' . $e->getMessage()]);
         }
     }
     //========================================================================================================================
@@ -219,14 +219,27 @@ class TripService {
     public function update_Trip($data, $id)
     {
         try {
-            $startTime = $data['start_date'];
-            $endTime = $data['end_date'];
-
             // جلب الرحلة الحالية
             $trip = Trip::find($id);
             if (!$trip) {
-                return redirect()->back()->withErrors(['error' => 'الرحلة غير موجودة']);
+                return redirect()->back()->withInput($data ?? [])->withErrors(['error' => 'الرحلة غير موجودة']);
             }
+
+            $data = array_merge([
+                'name' => $trip->name,
+                'type' => $trip->type,
+                'path_id' => $trip->path_id,
+                'bus_id' => $trip->bus_id,
+                'start_date' => $trip->start_date,
+                'end_date' => $trip->end_date,
+                'level' => $trip->level,
+                'students' => $trip->students()->pluck('students.id')->all(),
+                'supervisors' => $trip->users()->pluck('users.id')->all(),
+                'drivers' => $trip->drivers()->pluck('drivers.id')->all(),
+            ], $data);
+
+            $startTime = $data['start_date'] ?? '00:00';
+            $endTime = $data['end_date'] ?? '00:00';
 
             // التحقق من وجود رحلة توصيل بنفس المسار والباص
             if ($data['name'] === 'delivery') {
@@ -237,7 +250,7 @@ class TripService {
                                           ->where('id', '!=', $id)  // استبعاد الرحلة الحالية
                                           ->exists();
                 if ($existingTripByPath) {
-                    return redirect()->back()->withErrors(['error' => 'هذا المسار مرتبط برحلة توصيل أخرى مسبقاً']);
+                     return redirect()->back()->withInput($data)->withErrors(['path_id' => 'هذا المسار مرتبط برحلة توصيل أخرى مسبقاً']);
                 }
 
                 $existingTripByBus = Trip::where('name', 'delivery')
@@ -247,7 +260,7 @@ class TripService {
                                          ->where('id', '!=', $id)  // استبعاد الرحلة الحالية
                                          ->exists();
                 if ($existingTripByBus) {
-                    return redirect()->back()->withErrors(['error' => 'هذا الباص مرتبط برحلة توصيل أخرى مسبقاً']);
+                    return redirect()->back()->withInput($data)->withErrors(['bus_id' => 'هذا الباص مرتبط برحلة توصيل أخرى مسبقاً']);
                 }
 
                 $existingTrips = Trip::where('name', 'delivery')
@@ -257,29 +270,29 @@ class TripService {
 
                 // التحقق من الطالب
                 $existingStudent = StudentTrip::whereIn('trip_id', $existingTrips)
-                                              ->where('student_id', $data['students'])
+                                              ->whereIn('student_id', $data['students'])
                                               ->where('trip_id', '!=', $id) // استبعاد الرحلة الحالية
                                               ->exists();
                 if ($existingStudent) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا الطالب إلى رحلة توصيل أخرى مسبقاً']);
+                    return redirect()->back()->withInput($data)->withErrors(['students' => 'تم إضافة طالب محدد إلى رحلة توصيل أخرى مسبقاً']);
                 }
 
                 // التحقق من المشرف
                 $existingSupervisor = TripUser::whereIn('trip_id', $existingTrips)
-                                              ->where('user_id', $data['supervisors'])
+                                              ->whereIn('user_id', $data['supervisors'])
                                               ->where('trip_id', '!=', $id) // استبعاد الرحلة الحالية
                                               ->exists();
                 if ($existingSupervisor) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا المشرف إلى رحلة توصيل أخرى مسبقاً']);
+                    return redirect()->back()->withInput($data)->withErrors(['supervisors' => 'تم إضافة مشرف محدد إلى رحلة توصيل أخرى مسبقاً']);
                 }
 
                 // التحقق من السائق
                 $existingDriver = DriverTrip::whereIn('trip_id', $existingTrips)
-                                            ->where('driver_id', $data['drivers'])
+                                            ->whereIn('driver_id', $data['drivers'])
                                             ->where('trip_id', '!=', $id) // استبعاد الرحلة الحالية
                                             ->exists();
                 if ($existingDriver) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا السائق إلى رحلة توصيل أخرى مسبقاً']);
+                    return redirect()->back()->withInput($data)->withErrors(['drivers' => 'تم إضافة سائق محدد إلى رحلة توصيل أخرى مسبقاً']);
                 }
 
                 // Check for time conflicts on the same bus
@@ -298,7 +311,7 @@ class TripService {
                                       ->exists();
 
                 if ($conflictingTrip) {
-                    return redirect()->back()->withErrors(['error' => 'يوجد تضارب في وقت الرحلة مع رحلة أخرى لنفس الباص']);
+                     return redirect()->back()->withInput($data)->withErrors(['start_date' => 'يوجد تضارب في وقت الرحلة مع رحلة أخرى لنفس الباص']);
                 }
 
             } elseif ($data['name'] === 'school') {
@@ -313,7 +326,7 @@ class TripService {
                                               ->where('student_id', $data['students'])
                                               ->exists();
                 if ($existingStudent) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا الطالب إلى رحلة مدرسية أخرى بتاريخ اليوم']);
+                    return redirect()->back()->withInput($data)->withErrors(['students' => 'تم إضافة طالب محدد إلى رحلة مدرسية أخرى بتاريخ اليوم']);
                 }
 
                 // التحقق من المشرف
@@ -321,7 +334,7 @@ class TripService {
                                               ->where('user_id', $data['supervisors'])
                                               ->exists();
                 if ($existingSupervisor) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا المشرف إلى رحلة مدرسية أخرى بتاريخ اليوم']);
+                    return redirect()->back()->withInput($data)->withErrors(['supervisors' => 'تم إضافة مشرف محدد إلى رحلة مدرسية أخرى بتاريخ اليوم']);
                 }
 
                 // التحقق من السائق
@@ -329,7 +342,7 @@ class TripService {
                                             ->where('driver_id', $data['drivers'])
                                             ->exists();
                 if ($existingDriver) {
-                    return redirect()->back()->withErrors(['error' => 'تم إضافة هذا السائق إلى رحلة مدرسية أخرى بتاريخ اليوم']);
+                    return redirect()->back()->withInput($data)->withErrors(['drivers' => 'تم إضافة سائق محدد إلى رحلة مدرسية أخرى بتاريخ اليوم']);
                 }
 
                 // التحقق من الباص
@@ -340,13 +353,13 @@ class TripService {
                                    ->where('id', '!=', $id)
                                    ->exists();
                 if ($existingBus) {
-                    return redirect()->back()->withErrors(['error' => 'تم استخدام هذا الباص في رحلة مدرسية أخرى بتاريخ اليوم']);
+                    return redirect()->back()->withInput($data)->withErrors(['bus_id' => 'تم استخدام هذا الباص في رحلة مدرسية أخرى بتاريخ اليوم']);
                 }
             }
 
             $bus = Bus::find($data['bus_id']);
             if (count($data['students']) > $bus->number_of_seats) {
-                return redirect()->back()->withErrors(['error' => 'عدد الطلاب يجب أن يساوي عدد مقاعد الباص']);
+                 return redirect()->back()->withInput($data)->withErrors(['students' => 'عدد الطلاب يتجاوز عدد مقاعد الباص']);
             }
 
             // تحديث الرحلة
@@ -367,7 +380,7 @@ class TripService {
             return redirect()->back()->with('success', 'تم تعديل الرحلة بنجاح');
         } catch (\Exception $e) {
             Log::error('Error updating trip: ' . $e->getMessage());
-            return redirect()->back()->withErrors(['error' => 'حدث خطأ أثناء تعديل الرحلة: ' . $e->getMessage()]);
+            return redirect()->back()->withInput($data ?? [])->withErrors(['error' => 'حدث خطأ أثناء تعديل الرحلة: ' . $e->getMessage()]);
         }
     }
 

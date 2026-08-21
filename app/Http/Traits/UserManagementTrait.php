@@ -78,11 +78,11 @@ trait UserManagementTrait
     
             $user->update($data);
     
-            // إعادة تعيين الأدوار باستخدام syncRoles
-            $user->syncRoles($data['role']);
-
-            $user->role = $data['role'];
-            $user->save();
+            if (!empty($data['role'])) {
+                $user->syncRoles($data['role']);
+                $user->role = $data['role'];
+                $user->save();
+            }
     
             return $user;
         } catch (\Throwable $th) {

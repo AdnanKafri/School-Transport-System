@@ -86,6 +86,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::delete('forceDelete/{employee_id}',[EmployeeController::class,'forceDelete']) -> name("forceDelete_employee");
 
     Route::resource('users', UserController::class);
+    Route::post('users/{user_id}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
     Route::get('all_trushed_user',[UserController::class,'all_trushed_user'])->name("all_trashed_user");
     Route::get('restore_user/{user_id}',[UserController::class,'restore'])->name('restore_user');
     Route::delete('forceDelete_user/{user_id}',[UserController::class,'forceDelete'])->name("forceDelete_user");

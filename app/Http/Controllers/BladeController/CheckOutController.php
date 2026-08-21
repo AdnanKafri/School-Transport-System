@@ -8,6 +8,9 @@ use App\Services\BladeServices\CheckOutService;
 use App\Http\Requests\Checkout_Request\Store_Checkout_Request;
 use App\Http\Requests\Checkout_Request\Update_Checkout_Request;
 use App\Models\Checkout;
+use App\Models\Path;
+use App\Models\Student;
+use App\Models\Trip;
 
 class CheckOutController extends Controller
 {
@@ -26,10 +29,35 @@ class CheckOutController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $checkouts = $this->checkoutservice->get_all_checkouts();
-        return view('checkout.index',compact('checkouts'));
+        $filters = [
+            'date' => $request->input('date'),
+            'trip_id' => $request->input('trip_id'),
+            'student_id' => $request->input('student_id'),
+            'status' => $request->input('status'),
+            'path_id' => $request->input('path_id'),
+        ];
+
+        $checkouts = $this->checkoutservice->get_all_checkouts($filters);
+        $user = auth()->user();
+
+        $tripQuery = Trip::with('path')->orderBy('name')->orderBy('type');
+        if ($user->role === 'supervisor') {
+            $tripQuery->whereHas('users', fn ($users) => $users->where('users.id', $user->id));
+        } elseif ($user->role === 'parent') {
+            $tripQuery->whereHas('students', fn ($students) => $students->where('user_id', $user->id));
+        }
+
+        $trips = $tripQuery->get(['id', 'name', 'type', 'path_id']);
+        $studentsQuery = Student::orderBy('name');
+        if ($user->role === 'parent') {
+            $studentsQuery->where('user_id', $user->id);
+        }
+        $students = $studentsQuery->get(['id', 'name']);
+        $paths = Path::whereIn('id', $trips->pluck('path_id')->filter()->unique())->orderBy('name')->get(['id', 'name']);
+
+        return view('checkout.index', compact('checkouts', 'trips', 'students', 'paths', 'filters'));
     }
 //===========================================================================================================================
     public function store(Request $request)

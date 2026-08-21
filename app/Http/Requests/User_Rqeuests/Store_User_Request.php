@@ -28,8 +28,8 @@ class Store_User_Request extends FormRequest
         return [
             'name' => 'required|regex:/^[\p{L}\s]+$/u|min:2|max:50',
             'email' => ['required','email','min:6','max:50',Rule::unique('users', 'email')->whereNull('deleted_at')],
-            'password' => 'required|string|min:8',
-            'role' => 'required',
+            'password' => 'required|string|min:8|confirmed',
+            'role' => ['required', Rule::exists('roles', 'name')],
             'first_phone' => ['required','regex:/^([0-9\s\-\+\(\)]*)$/','min:10','max:15',Rule::unique('users', 'first_phone')->whereNull('deleted_at')],
             'secound_phone' => ['required','regex:/^([0-9\s\-\+\(\)]*)$/','min:10','max:15',Rule::unique('users', 'secound_phone')->whereNull('deleted_at')],
             'location' => 'required|string|min:5',
@@ -69,6 +69,7 @@ class Store_User_Request extends FormRequest
             'unique' => ':attribute  موجود سابقاً , يجب أن يكون :attribute غير مكرر',
             'string' => 'يجب أن يكون :attribute عبارة عن سلسة نصية',
             'password.min' => 'الحد الأدنى لطول :attribute على الأقل هو 8 محرف',
+            'password.confirmed' => 'يجب أن تتطابق كلمتا المرور',
             'first_phone.max' => 'الحد الأقصى لطول  :attribute هو 10 حرف',
             'first_phone.min' => 'الحد الأدنى لطول :attribute على الأقل هو 10 حرف',
             'secound_phone.max' => 'الحد الأقصى لطول  :attribute هو 10 حرف',

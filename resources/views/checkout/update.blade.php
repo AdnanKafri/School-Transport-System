@@ -49,8 +49,8 @@
                                     <!-- اسم الطالب -->
                                     <div class="mb-3">
                                         <label for="student_name" class="form-label">اسم الطالب {{$checkout->student->name}}</label>
-                                        <input type="hidden" value="{{ old('student_id', $checkout->student->name) }}">
-                                        <input type="hidden" name="trip_id" value="{{ old('trip_id', $checkout->trip->id) }}">
+                                        <input type="hidden" name="student_id" value="{{ old('student_id', $checkout->student_id) }}">
+                                        <input type="hidden" name="trip_id" value="{{ old('trip_id', $checkout->trip_id) }}">
                                     </div>
 
                                     <!-- الحالة -->
@@ -60,7 +60,7 @@
                                                 id="checkout" 
                                                 name="checkout" 
                                                 required>
-                                            <option value="" disabled selected>اختر الحالة</option>
+                                            <option value="" disabled {{ old('checkout', $checkout->checkout) === null ? 'selected' : '' }}>اختر الحالة</option>
                                             <option value="1" {{ old('checkout', $checkout->checkout) == 1 ? 'selected' : '' }}>موجود</option>
                                             <option value="0" {{ old('checkout', $checkout->checkout) == 0 ? 'selected' : '' }}>غير موجود</option>
                                         </select>

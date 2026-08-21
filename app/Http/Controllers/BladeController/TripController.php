@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Driver;
 use App\Models\Student;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
 use App\Services\BladeServices\TripService;
@@ -69,6 +70,9 @@ class TripController extends Controller
     public function store(Store_Trip_Request $request)
     {
         $Trip = $this->Tripservices->create_Trip($request->validated());
+        if ($Trip instanceof RedirectResponse && $Trip->getSession()->has('errors')) {
+            return $Trip;
+        }
         session()->flash('success', 'تمت عملية إضافة الرحلة بنجاح');
         return redirect()->route('trip.index');
     }
@@ -90,7 +94,7 @@ class TripController extends Controller
     * method header trip to edit page
     */
     public function edit($trip_id){
-        $trip = Trip::find($trip_id);
+        $trip = Trip::with(['students', 'users', 'drivers'])->findOrFail($trip_id);
         $paths = Path::all();
         $buses = Bus::all();
         $drivers = Driver::all();
@@ -108,6 +112,9 @@ class TripController extends Controller
     public function update(Update_Trip_Request $request, $Trip_id)
     {
         $Trip = $this->Tripservices->update_Trip($request->validated(), $Trip_id);
+        if ($Trip instanceof RedirectResponse && $Trip->getSession()->has('errors')) {
+            return $Trip;
+        }
         session()->flash('success', 'تمت عملية التعديل على الرحلة بنجاح');
         return redirect()->route('trip.index');
     }

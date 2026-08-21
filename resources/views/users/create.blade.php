@@ -15,16 +15,7 @@
 				<!-- breadcrumb -->
 @endsection
 @section('content')
-                <!-- validation  strat -->
-                @if ($errors->any())
-                    <div class="alert alert-danger">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+                @include('partials.validation-summary')
 
                 <!-- Display session errors -->
                 @if (session('error'))
@@ -42,11 +33,11 @@
 						<div class="card">
 							<div class="card-body">
 								<div class="mb-4 main-content-label"></div>
-								    <form action="{{ route('users.store') }}" method="POST">
+								    <form action="{{ route('users.store') }}" method="POST" data-form-ux>
                                         @csrf
                                         <div class="mb-3">
                                             <label for="name" class="form-label">الاسم</label>
-                                            <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name">
+                                            <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name') }}" autofocus>
                                             @error('name')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -54,7 +45,7 @@
 
                                         <div class="mb-3">
                                             <label for="first_phone" class="form-label">رقم الهاتف الأول</label>
-                                            <input type="text" class="form-control @error('first_phone') is-invalid @enderror" id="first_phone" name="first_phone">
+                                            <input type="text" class="form-control @error('first_phone') is-invalid @enderror" id="first_phone" name="first_phone" value="{{ old('first_phone') }}">
                                             @error('first_phone')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -62,7 +53,7 @@
 
                                         <div class="mb-3">
                                             <label for="secound_phone" class="form-label">رقم الهاتف الثاني</label>
-                                            <input type="text" class="form-control @error('secound_phone') is-invalid @enderror" id="secound_phone" name="secound_phone">
+                                            <input type="text" class="form-control @error('secound_phone') is-invalid @enderror" id="secound_phone" name="secound_phone" value="{{ old('secound_phone') }}">
                                             @error('secound_phone')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -70,7 +61,7 @@
 
                                         <div class="mb-3">
                                             <label for="location" class="form-label">العنوان</label>
-                                            <input type="text" class="form-control @error('location') is-invalid @enderror" id="location" name="location">
+                                            <input type="text" class="form-control @error('location') is-invalid @enderror" id="location" name="location" value="{{ old('location') }}">
                                             @error('location')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -78,7 +69,7 @@
                                         
                                         <div class="mb-3">
                                             <label for="email" class="form-label">الإيميل</label>
-                                            <input type="text" class="form-control @error('email') is-invalid @enderror" id="email" name="email">
+                                            <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email" value="{{ old('email') }}">
                                             @error('email')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -86,7 +77,7 @@
 
                                         <div class="mb-3">
                                             <label for="password" class="form-label">كلمة المرور</label>
-                                            <input type="text" class="form-control @error('password') is-invalid @enderror" id="passworrd" name="password">
+                                            <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" autocomplete="new-password">
                                             @error('password')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -94,17 +85,17 @@
 
                                         <div class="mb-3">
                                             <label for="password" class="form-label">تأكيد كلمة المرور</label>
-                                            <input class="form-control form-control-sm mg-b-20" data-parsley-class-handler="#lnWrapper" name="password_confirmation" required="" type="password">
-                                            @error('password')
+                                            <input class="form-control form-control-sm mg-b-20 @error('password_confirmation') is-invalid @enderror" data-parsley-class-handler="#lnWrapper" id="password_confirmation" name="password_confirmation" required type="password" autocomplete="new-password">
+                                            @error('password_confirmation')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
                                         </div>
 
                                         <div class="form-group">
                                             <label for="role" class="form-label">الدور</label>
-                                            <select name="role" class="form-control">
+                                            <select name="role" class="form-control select2 @error('role') is-invalid @enderror">
                                                 @foreach($roles as $id => $role)
-                                                    <option value="{{ $id }}">{{ $role }}</option>
+                                                    <option value="{{ $id }}" {{ old('role') === $id ? 'selected' : '' }}>{{ $role }}</option>
                                                 @endforeach
                                             </select>
                                             @error('role')

@@ -28,6 +28,39 @@
     border-radius: 5px;
     font-weight: bold;
 }
+
+.users-actions-column,
+.user-actions-cell {
+    width: 190px;
+    min-width: 190px;
+    white-space: nowrap;
+}
+
+.user-actions {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    min-width: max-content;
+    white-space: nowrap;
+}
+
+.user-actions .user-action-form {
+    display: flex;
+    margin: 0;
+}
+
+.user-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    flex: 0 0 36px;
+}
+
 </style>
 @endsection
 @section('page-header')
@@ -74,6 +107,16 @@
         </button>
     </div>
 @endif
+
+@if (session('temporary_credentials'))
+    <div class="alert alert-warning" role="alert">
+        <strong>Temporary login credentials (shown once):</strong>
+        <span class="ml-2">{{ session('temporary_credentials.email') }}</span>
+        <code class="ml-2" id="temporary-password">{{ session('temporary_credentials.password') }}</code>
+        <button type="button" class="btn btn-sm btn-outline-dark ml-2" data-copy-credentials="{{ session('temporary_credentials.email') }} / {{ session('temporary_credentials.password') }}">Copy credentials</button>
+        <div class="small mt-1">Give these credentials to the user securely. The password is stored as a hash and cannot be retrieved later.</div>
+    </div>
+@endif
 <!-- validation  end -->
 
 
@@ -107,7 +150,7 @@
 								<th class="border-bottom-0">رقم الهاتف الأول</th>
 								<th class="border-bottom-0">رقم الهاتف الثاني</th>
 								<th class="border-bottom-0">العنوان</th>
-								<th class="border-bottom-0">الأدوات</th>	
+														<th class="border-bottom-0 users-actions-column">الأدوات</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -132,23 +175,32 @@
 									<td>{{$user->first_phone}}</td>
 									<td>{{$user->secound_phone}}</td>
 									<td>{{$user->location}}</td>
-									<td class="text-center">
-										<a href="{{ route('users.edit', $user->id) }}" class="btn btn-sm btn-info">
+									<td class="text-center align-middle user-actions-cell">
+										<div class="user-actions">
+										<a href="{{ route('users.edit', $user->id) }}" class="btn btn-sm btn-info" title="Edit user" aria-label="Edit user">
 											<i class="las la-pen"></i>
 										</a>
+										<form action="{{ route('users.reset-password', $user->id) }}" method="POST" class="user-action-form" onsubmit="return confirm('Generate a new temporary password for this user?');">
+											@csrf
+											<button type="submit" class="btn btn-sm btn-warning" title="Generate temporary password" aria-label="Generate temporary password">
+												<i class="las la-key"></i>
+											</button>
+										</form>
 
-										<form action="{{ route('users.destroy', $user->id) }}" method="POST" class="d-inline-block" onsubmit="return confirm('هل أنت متأكد من أنك تريد حذف المستخدم؟؟');">
+										<form action="{{ route('users.destroy', $user->id) }}" method="POST" class="user-action-form" onsubmit="return confirm('هل أنت متأكد من أنك تريد حذف المستخدم؟؟');">
 											@csrf
 											@method('DELETE')
-											<button type="submit" class="btn btn-sm btn-danger">
+											<button type="submit" class="btn btn-sm btn-danger" title="Delete user" aria-label="Delete user">
 												<i class="las la-trash"></i> 
 											</button>
 										</form>
-	        							@if($user->role == 'parent')
-										<a href="{{ route('users.show', $user->id) }}" class="btn btn-warning btn-sm text-white shadow-sm">
+										@if($user->role == 'parent')
+										<a href="{{ route('users.show', $user->id) }}" class="btn btn-warning btn-sm text-white shadow-sm" title="View parent details" aria-label="View parent details">
 											<i class='bx bx-show' style="color: white; font-size: 15px;"></i>
 										</a>
 										@endif
+										</div>
+									</td>
 								</tr> 
 				            @endforeach
 						</tbody>
@@ -185,5 +237,35 @@
 <!--Internal  Datatable js -->
 <script src="{{URL::asset('assets/js/table-data.js')}}"></script>
 <script src="{{URL::asset('assets/js/modal.js')}}"></script>
+<script>
+    document.addEventListener('click', function (event) {
+        const button = event.target.closest('[data-copy-credentials]');
+        if (!button) return;
+
+        const text = button.dataset.copyCredentials || button.dataset.copyEmail;
+        if (!text) return;
+
+        const copy = navigator.clipboard && navigator.clipboard.writeText
+            ? navigator.clipboard.writeText(text)
+            : Promise.reject(new Error('Clipboard API unavailable'));
+
+        copy.then(function () {
+            const originalTitle = button.getAttribute('title');
+            const originalLabel = button.getAttribute('aria-label');
+            button.setAttribute('title', 'Copied');
+            button.setAttribute('aria-label', 'Copied');
+            button.classList.add('copy-complete');
+            setTimeout(() => {
+                if (originalTitle) button.setAttribute('title', originalTitle);
+                else button.removeAttribute('title');
+                if (originalLabel) button.setAttribute('aria-label', originalLabel);
+                else button.removeAttribute('aria-label');
+                button.classList.remove('copy-complete');
+            }, 1500);
+        }).catch(function () {
+            window.prompt('Copy this value:', text);
+        });
+    });
+</script>
 
 @endsection

@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use App\Models\Bus;
 
 class Update_Trip_Request extends FormRequest
 {
@@ -34,12 +35,30 @@ class Update_Trip_Request extends FormRequest
             'end_date' => 'sometimes|nullable|regex:/^\d{2}:\d{2}(:\d{2})?$/',
             'level' => 'sometimes|nullable|string|in:primary,mid,secoundary',
             'students' => 'sometimes|nullable|array',
-            'students.*' => 'sometimes|nullable|integer|exists:students,id',
+            'students.*' => 'sometimes|nullable|integer|distinct|exists:students,id',
             'supervisors' => 'sometimes|nullable|array',
-            'supervisors.*' => 'sometimes|nullable|integer|exists:users,id',
+            'supervisors.*' => 'sometimes|nullable|integer|distinct|exists:users,id',
             'drivers' => 'sometimes|nullable|array',
-            'drivers.*' => 'sometimes|nullable|integer|exists:drivers,id',
+            'drivers.*' => 'sometimes|nullable|integer|distinct|exists:drivers,id',
         ];
+    }
+
+    protected function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            $start = $this->input('start_date');
+            $end = $this->input('end_date');
+
+            if ($start && $end && $end <= $start) {
+                $validator->errors()->add('end_date', 'The trip end time must be after the start time.');
+            }
+
+            $bus = Bus::find($this->input('bus_id'));
+            $students = array_unique(array_filter((array) $this->input('students')));
+            if ($bus && count($students) > $bus->number_of_seats) {
+                $validator->errors()->add('students', 'The selected students exceed the bus capacity.');
+            }
+        });
     }
     //===========================================================================================================================
     protected function passedValidation()

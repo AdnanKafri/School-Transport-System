@@ -15,16 +15,7 @@
 				<!-- breadcrumb -->
 @endsection
 @section('content')
-                <!-- validation  strat -->
-                @if ($errors->any())
-                    <div class="alert alert-danger">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+                @include('partials.validation-summary')
 
                 <!-- Display session errors -->
                 @if (session('error'))
@@ -42,7 +33,7 @@
 						<div class="card">
 							<div class="card-body">
 								<div class="mb-4 main-content-label"></div>
-								    <form action="{{ route('student.update', $student->id) }}" method="POST">
+								    <form action="{{ route('student.update', $student->id) }}" method="POST" data-form-ux>
                                         @csrf
                                         @method('PUT')
 
@@ -56,12 +47,12 @@
 
                                         <div class="mb-3">
                                             <label for="exampleInputEmail1">اسم الأب</label>
-                                            <select id="user_id" name="user_id" class="form-control" required>
+                                            <select id="user_id" name="user_id" class="form-control select2 @error('user_id') is-invalid @enderror" data-placeholder="اختر الأب" required>
                                                 <option value="" disabled {{ old('user_id', $student->user_id) ? '' : 'selected' }}>اختر الأب</option>
                                                 @foreach($users as $user)
                                                     <option value="{{ $user->id }}" 
                                                         {{ old('user_id', $student->user_id) == $user->id ? 'selected' : '' }}>
-                                                        {{ $user->name }}
+                                                        {{ $user->name }}{{ $user->email ? ' - ' . $user->email : '' }}
                                                     </option>
                                                 @endforeach
                                             </select>
@@ -74,8 +65,8 @@
                                             <label for="gender">الجنس</label>
                                             <select id="gender" name="gender" class="form-control" required>
                                                 <option value="" disabled>اختر الجنس</option>
-                                                <option value="male" {{ $student->gender === 'male' ? 'selected' : '' }}>ذكر</option>
-                                                <option value="female" {{ $student->gender === 'female' ? 'selected' : '' }}>أنثى</option>
+                                                <option value="male" {{ old('gender', $student->gender) === 'male' ? 'selected' : '' }}>ذكر</option>
+                                                <option value="female" {{ old('gender', $student->gender) === 'female' ? 'selected' : '' }}>أنثى</option>
                                             </select>
                                             @error('gender')
                                                 <div class="invalid-feedback">{{ $message }}</div>

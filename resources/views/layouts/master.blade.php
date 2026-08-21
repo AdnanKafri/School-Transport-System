@@ -17,6 +17,7 @@
 		</div>
 		<!-- /Loader -->
 		@vite('resources/js/notification.js')
+		@vite('resources/js/form-ux.js')
 		@yield('map-head')
 		@include('layouts.main-sidebar')		
 		<!-- main-content -->

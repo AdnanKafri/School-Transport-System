@@ -15,16 +15,7 @@
 				<!-- breadcrumb -->
 @endsection
 @section('content')
-                <!-- validation  strat -->
-                @if ($errors->any())
-                    <div class="alert alert-danger">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+                @include('partials.validation-summary')
 
                 <!-- Display session errors -->
                 @if (session('error'))
@@ -42,7 +33,7 @@
 						<div class="card">
 							<div class="card-body">
 								<div class="mb-4 main-content-label"></div>
-								    <form action="{{ route('users.update', $user->id) }}" method="POST">
+								    <form action="{{ route('users.update', $user->id) }}" method="POST" data-form-ux>
                                         @csrf
                                         @method('PUT')
 
@@ -88,20 +79,24 @@
 
                                         <div class="mb-3">
                                             <label for="password" class="form-label">كلمة المرور</label>
-                                            <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" value="{{ old('password', $user->password) }}">
+                                            <input type="password" class="form-control @error('password') is-invalid @enderror" id="password" name="password" autocomplete="new-password">
+                                            <small class="form-text text-muted">Leave blank to keep the current password. Passwords cannot be retrieved.</small>
                                             @error('password')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
                                         </div>
                                         <div class="mb-3">
                                             <label for="password_confirmation" class="form-label">تأكيد كلمة المرور</label>
-                                            <input type="password" class="form-control" id="password" name="password_confirmation" value="{{$user->password}}">
+                                            <input type="password" class="form-control @error('password_confirmation') is-invalid @enderror" id="password_confirmation" name="password_confirmation" autocomplete="new-password">
+                                            @error('password_confirmation')
+                                                <div class="invalid-feedback">{{ $message }}</div>
+                                            @enderror
                                         </div>
                                         <div class="mb-3">
                                         <label for="exampleInputEmail1">الدور</label>
-                                            <select name="role" class="form-control">
+                                            <select name="role" class="form-control select2 @error('role') is-invalid @enderror">
                                                 @foreach($roles as $id => $role)
-                                                    <option value="{{ $id }}" {{ in_array($id, $userRole) ? 'selected' : '' }}>{{ $role }}</option>
+                                                    <option value="{{ $id }}" {{ old('role', $user->role) === $id ? 'selected' : '' }}>{{ $role }}</option>
                                                 @endforeach
                                             </select>
                                         </div> 

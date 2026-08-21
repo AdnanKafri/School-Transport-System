@@ -7,6 +7,42 @@
 <link href="{{URL::asset('assets/plugins/datatable/css/jquery.dataTables.min.css')}}" rel="stylesheet">
 <link href="{{URL::asset('assets/plugins/datatable/css/responsive.dataTables.min.css')}}" rel="stylesheet">
 <link href="{{URL::asset('assets/plugins/select2/css/select2.min.css')}}" rel="stylesheet">
+<style>
+    .checkout-filter-form .select2-container {
+        width: 100% !important;
+    }
+
+    .checkout-filter-actions {
+        display: flex;
+        align-items: flex-end;
+        gap: .5rem;
+    }
+
+    .checkout-filter-actions .btn {
+        flex: 1 1 0;
+        min-height: 38px;
+    }
+
+    @media (max-width: 575.98px) {
+        .checkout-filter-actions {
+            align-items: stretch;
+        }
+    }
+
+    .checkout-table {
+        width: 100% !important;
+    }
+
+    .checkout-table th,
+    .checkout-table td {
+        vertical-align: middle;
+    }
+
+    .checkout-table th:last-child,
+    .checkout-table td:last-child {
+        white-space: nowrap;
+    }
+</style>
 @endsection
 @section('page-header')
 				<!-- breadcrumb -->
@@ -55,6 +91,56 @@
 <!-- validation  end -->
 
 
+<div class="card mg-b-20">
+    <div class="card-body">
+        <form method="GET" action="{{ route('checkout.index') }}" class="row checkout-filter-form" data-form-ux>
+            <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+                <label for="filter_date">Date</label>
+                <input type="date" id="filter_date" name="date" class="form-control" value="{{ request('date') }}">
+            </div>
+            <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+                <label for="filter_trip_id">Trip</label>
+                <select id="filter_trip_id" name="trip_id" class="form-control select2">
+                    <option value="">All trips</option>
+                    @foreach($trips as $tripOption)
+                        <option value="{{ $tripOption->id }}" {{ (string) request('trip_id') === (string) $tripOption->id ? 'selected' : '' }}>{{ $tripOption->name }} - {{ $tripOption->type }}{{ $tripOption->path ? ' - ' . $tripOption->path->name : '' }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+                <label for="filter_student_id">Student</label>
+                <select id="filter_student_id" name="student_id" class="form-control select2">
+                    <option value="">All students</option>
+                    @foreach($students as $studentOption)
+                        <option value="{{ $studentOption->id }}" {{ (string) request('student_id') === (string) $studentOption->id ? 'selected' : '' }}>{{ $studentOption->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+                <label for="filter_path_id">Path</label>
+                <select id="filter_path_id" name="path_id" class="form-control select2">
+                    <option value="">All paths</option>
+                    @foreach($paths as $pathOption)
+                        <option value="{{ $pathOption->id }}" {{ (string) request('path_id') === (string) $pathOption->id ? 'selected' : '' }}>{{ $pathOption->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-xl-2 col-lg-4 col-md-6 mb-3">
+                <label for="filter_status">Status</label>
+                <select id="filter_status" name="status" class="form-control">
+                    <option value="">All statuses</option>
+                    <option value="1" {{ request('status') === '1' ? 'selected' : '' }}>Present</option>
+                    <option value="0" {{ request('status') === '0' ? 'selected' : '' }}>Absent</option>
+                </select>
+            </div>
+            <div class="col-xl-2 col-lg-4 col-md-6 mb-3 checkout-filter-actions">
+                <button type="submit" class="btn btn-primary">Apply filters</button>
+                <a href="{{ route('checkout.index') }}" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- row -->
 <div class="row">
 		<!--div-->
@@ -74,30 +160,30 @@
 		
 			<div class="card-body">
 				<div class="table-responsive">
-					<table id="example1" class="table key-buttons text-md-nowrap">
+					<table id="example1" class="table key-buttons text-md-nowrap checkout-table" dir="rtl">
 						<thead>
 							<tr>
-								<th class="border-bottom-0">#</th>
-								<th class="border-bottom-0">الطالب</th>
-								<th class="border-bottom-0">الرحلة</th>
-								<th class="border-bottom-0">نوع الرحلة</th>
-								<th class="border-bottom-0">مسار الرحلة</th>
-								<th class="border-bottom-0">التفقد</th>
-								<th class="border-bottom-0">ملاحظات</th>
-								<th class="border-bottom-0">التاريخ</th>
+								<th class="border-bottom-0" data-priority="1" style="width: 6%;">#</th>
+								<th class="border-bottom-0" data-priority="1" style="width: 16%;">الطالب</th>
+								<th class="border-bottom-0" data-priority="2" style="width: 14%;">الرحلة</th>
+								<th class="border-bottom-0" data-priority="3" style="width: 10%;">نوع الرحلة</th>
+								<th class="border-bottom-0" data-priority="3" style="width: 14%;">مسار الرحلة</th>
+								<th class="border-bottom-0" data-priority="2" style="width: 10%;">التفقد</th>
+								<th class="border-bottom-0" data-priority="4" style="width: 15%;">ملاحظات</th>
+								<th class="border-bottom-0" data-priority="1" style="width: 15%;">التاريخ</th>
 							</tr>
 						</thead>
 						<tbody>
 							@foreach($checkouts as $checkout)
 								<tr>
 									<td class="text-center">{{ $loop->iteration }}</td>
-                                    <td>{{ $checkout->student->name }}</td>
-                                    <td>{{ $checkout->trip->name }}</td>
-                                    <td>{{ $checkout->trip->type }}</td>
-                                    <td>{{ $checkout->trip->path->name }}</td>
+                                    <td>{{ optional($checkout->student)->name ?? 'N/A' }}</td>
+                                    <td>{{ optional($checkout->trip)->name ?? 'N/A' }}</td>
+                                    <td>{{ optional($checkout->trip)->type ?? 'N/A' }}</td>
+                                    <td>{{ optional(optional($checkout->trip)->path)->name ?? 'N/A' }}</td>
                                     <td>{{ $checkout->checkout == 0 ? 'غائب': 'موجود'}}</td>
                                     <td>{{ $checkout->note}}</td>
-                                    <td>{{ $checkout->created_at}}</td>									
+                                    <td class="text-nowrap" data-order="{{ optional($checkout->created_at)->timestamp ?? 0 }}">{{ optional($checkout->created_at)->format('Y-m-d H:i') }}</td>
                                 </tr> 
 				            @endforeach
 						</tbody>
@@ -117,6 +203,9 @@
 @endsection
 
 @section('js')
+<!-- Internal Select2 js -->
+<script src="{{URL::asset('assets/plugins/select2/js/select2.min.js')}}"></script>
+<script src="{{URL::asset('assets/js/select2.js')}}"></script>
 <!-- Internal Data tables -->
 <script src="{{URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js')}}"></script>
 <script src="{{URL::asset('assets/plugins/datatable/js/dataTables.dataTables.min.js')}}"></script>
@@ -142,6 +231,15 @@
         $('#example1').DataTable({
             destroy: true,
             paging: false,
+            responsive: true,
+            autoWidth: false,
+            columnDefs: [
+                { responsivePriority: 1, targets: [0, 1, 7] },
+                { responsivePriority: 2, targets: [2, 5] },
+                { responsivePriority: 3, targets: [3, 4] },
+                { responsivePriority: 4, targets: [6] }
+            ],
+            order: [[7, 'desc']],
             language: {
                 searchPlaceholder: 'Search...',
                 sSearch: '',

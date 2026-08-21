@@ -7,18 +7,11 @@ use App\Http\Requests\User_Rqeuests\Store_User_Request;
 use App\Http\Requests\User_Rqeuests\Update_User_Request;
 use App\Http\Resources\NotificationResource;
 use Illuminate\Http\Request;
-use App\Http\Requests\UserReq;
-use App\Models\Table;
-use app\Models\User;
-use Spatie\Permission\Models\Role;
-use Hash;
-use Illuminate\Support\Arr;
-use DB;
-use illuminate\Support\Facades\Log;
-use App\Http\Requests\UserRequest;
+use App\Models\User;
+use Illuminate\Support\Facades\Log;
 use App\Http\Traits\UserManagementTrait;
-use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 
 
 class UserController extends Controller
@@ -31,6 +24,7 @@ class UserController extends Controller
         $this->middleware(['role:Admin', 'permission:show user'])->only('show');
         $this->middleware(['role:Admin', 'permission:add user'])->only(['store', 'create']);
         $this->middleware(['role:Admin', 'permission:update user'])->only(['edit', 'update']);
+        $this->middleware(['role:Admin', 'permission:update user'])->only('resetPassword');
         $this->middleware(['role:Admin', 'permission:destroy user'])->only('destroy');
         // $this->middleware(['role:Admin', 'permission:trashed user management'])->only('all_trashed_user');
         // $this->middleware(['role:Admin', 'permission:restore user'])->only('restore');
@@ -86,7 +80,7 @@ class UserController extends Controller
             $user = $data['user'];
             $roles = $data['roles'];
             $userRole = $data['userRole'];
-            return view('   users.update', compact('user', 'roles', 'userRole'));
+            return view('users.update', compact('user', 'roles', 'userRole'));
         } catch (\Throwable $th) {
             Log::error($th);
             return redirect()->back()->with('error', 'Unable to retrieve user or roles at this time. Please try again later.');
@@ -104,7 +98,7 @@ class UserController extends Controller
             return redirect()->route('users.index')->with('success', 'User updated successfully');
         } catch (\Throwable $th) {
             Log::error($th);
-            return redirect()->back()->with('error', 'Unable to update user at this time. Please try again later.');
+            return redirect()->back()->withInput()->with('error', 'Unable to update user at this time. Please try again later.');
         }
     }
 
@@ -114,10 +108,30 @@ class UserController extends Controller
     {
         try {
             $this->deleteUser($id);
-            return redirect()->route('users.view')->with('success', 'User deleted successfully');
+            return redirect()->route('users.index')->with('success', 'User deleted successfully');
         } catch (\Throwable $th) {
             Log::error($th);
             return redirect()->back()->with('error', $th->getMessage());
+        }
+    }
+
+    public function resetPassword(string $id)
+    {
+        try {
+            $user = User::findOrFail($id);
+            $temporaryPassword = Str::random(12);
+            $user->password = $temporaryPassword;
+            $user->save();
+
+            return redirect()->route('users.index')
+                ->with('success', 'A temporary password was generated. It is shown once below.')
+                ->with('temporary_credentials', [
+                    'email' => $user->email,
+                    'password' => $temporaryPassword,
+                ]);
+        } catch (\Throwable $th) {
+            Log::error($th);
+            return redirect()->back()->with('error', 'Unable to reset the user password at this time.');
         }
     }
 //========================================================================================================================

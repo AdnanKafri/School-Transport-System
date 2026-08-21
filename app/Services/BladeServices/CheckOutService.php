@@ -11,20 +11,41 @@ use Illuminate\Support\Facades\Auth;
 
 class CheckOutService
 {
-    public function get_all_checkouts()
+    public function get_all_checkouts(array $filters = [])
     {
         try {
             $user = Auth::user();
+            $query = Checkout::with(['student', 'trip.path'])->latest('created_at');
 
             if($user->role == 'supervisor'){
-                $trip = $user->trips()->pluck('trip_id');
-                $checkout = Checkout::whereIn('trip_id', $trip)->paginate(20);
+                $query->whereHas('trip.users', function ($tripUsers) use ($user) {
+                    $tripUsers->where('users.id', $user->id);
+                });
             }elseif($user->role == 'parent'){
-                $students = $user->students()->pluck('id');
-                $checkout = Checkout::whereIn('student_id', $students)->paginate(20);
-            }else{
-                $checkout = Checkout::paginate(20);
+                $query->whereHas('student', function ($students) use ($user) {
+                    $students->where('user_id', $user->id);
+                });
             }
+
+            if (!empty($filters['date'])) {
+                $query->whereDate('created_at', $filters['date']);
+            }
+            if (!empty($filters['trip_id'])) {
+                $query->where('trip_id', $filters['trip_id']);
+            }
+            if (!empty($filters['student_id'])) {
+                $query->where('student_id', $filters['student_id']);
+            }
+            if (($filters['status'] ?? null) !== null && ($filters['status'] ?? '') !== '') {
+                $query->where('checkout', (int) $filters['status']);
+            }
+            if (!empty($filters['path_id'])) {
+                $query->whereHas('trip', function ($trips) use ($filters) {
+                    $trips->where('path_id', $filters['path_id']);
+                });
+            }
+
+            $checkout = $query->paginate(20)->withQueryString();
             return $checkout;
         } catch (\Exception $e) {
             Log::error('Error fetching Trip: ' . $e->getMessage());

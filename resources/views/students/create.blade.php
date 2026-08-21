@@ -15,16 +15,7 @@
 				<!-- breadcrumb -->
 @endsection
 @section('content')
-                <!-- validation  strat -->
-                @if ($errors->any())
-                    <div class="alert alert-danger">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+                @include('partials.validation-summary')
 
                 <!-- Display session errors -->
                 @if (session('error'))
@@ -42,12 +33,12 @@
 						<div class="card">
 							<div class="card-body">
 								<div class="mb-4 main-content-label"></div>
-								    <form action="{{ route('student.store') }}" method="POST">
+								    <form action="{{ route('student.store') }}" method="POST" data-form-ux>
                                         @csrf
 
                                         <div class="mb-3">
                                             <label for="name" class="form-label">اسم الطالب</label>
-                                            <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name">
+                                            <input type="text" class="form-control @error('name') is-invalid @enderror" id="name" name="name" value="{{ old('name') }}" autofocus>
                                             @error('name')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
@@ -55,23 +46,23 @@
 
                                         <div class="mb-3">
                                             <label for="exampleInputEmail1">اسم الأب</label>
-                                                    <select id="user_id" name="user_id" class="form-control" required>
-                                                        <option value="" disabled selected>اختر الأب</option>
+                                                    <select id="user_id" name="user_id" class="form-control select2 @error('user_id') is-invalid @enderror" data-placeholder="Choose a parent" required>
+                                                        <option value="">اختر الأب</option>
                                                         @foreach($users as $user)
-                                                            <option value="{{ $user->id }}">{{ $user->name }}</option>
+                                                            <option value="{{ $user->id }}" {{ (string) old('user_id') === (string) $user->id ? 'selected' : '' }}>{{ $user->name }}{{ $user->email ? ' - ' . $user->email : '' }}</option>
                                                         @endforeach
                                                     </select>
-                                            @error('latitude')
+                                            @error('user_id')
                                                 <div class="invalid-feedback">{{ $message }}</div>
                                             @enderror
                                         </div>
 
                                         <div class="mb-3">
                                             <label for="gender">الجنس</label>
-                                            <select id="gender" name="gender" class="form-control" required>
-                                                <option value="" disabled selected>اختر الجنس</option>
-                                                <option value="male">ذكر</option>
-                                                <option value="female">أنثى</option>
+                                            <select id="gender" name="gender" class="form-control @error('gender') is-invalid @enderror" required>
+                                                <option value="" disabled {{ old('gender') ? '' : 'selected' }}>اختر الجنس</option>
+                                                <option value="male" {{ old('gender') === 'male' ? 'selected' : '' }}>ذكر</option>
+                                                <option value="female" {{ old('gender') === 'female' ? 'selected' : '' }}>أنثى</option>
                                             </select>
                                             @error('gender')
                                                 <div class="invalid-feedback">{{ $message }}</div>

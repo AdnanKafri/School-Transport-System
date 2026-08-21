@@ -15,16 +15,7 @@
 				<!-- breadcrumb -->
 @endsection
 @section('content')
-                <!-- validation  strat -->
-                @if ($errors->any())
-                    <div class="alert alert-danger">
-                        <ul>
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
+                @include('partials.validation-summary')
 
                 <!-- Display session errors -->
                 @if (session('error'))
@@ -42,15 +33,15 @@
 						<div class="card">
 							<div class="card-body">
 								<div class="mb-4 main-content-label"></div>
-								    <form action="{{ route('trip.update', $trip->id) }}" method="POST">
+								    <form action="{{ route('trip.update', $trip->id) }}" method="POST" data-form-ux>
                                         @csrf
                                         @method('PUT')
                                         <div class="mb-3">
                                             <label for="name">اسم الرحلة</label>
                                             <select id="name" name="name" class="form-control" required>
                                                 <option value="" disabled>اختر اسم الرحلة</option>
-                                                <option value="delivery" {{ $trip->name === 'delivery' ? 'selected' : '' }}>توصيل</option>
-                                                <option value="school" {{ $trip->name === 'school' ? 'selected' : '' }}>مدرسية</option>
+                                                <option value="delivery" {{ old('name', $trip->name) === 'delivery' ? 'selected' : '' }}>توصيل</option>
+                                                <option value="school" {{ old('name', $trip->name) === 'school' ? 'selected' : '' }}>مدرسية</option>
                                             </select>
                                             @error('name')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -61,8 +52,8 @@
                                             <label for="type">نوع الرحلة</label>
                                             <select id="type" name="type" class="form-control" required>
                                                 <option value="" disabled>اختر نوع الرحلة</option>
-                                                <option value="go" {{ $trip->type === 'go' ? 'selected' : '' }}>ذهاب</option>
-                                                <option value="back" {{ $trip->type === 'back' ? 'selected' : '' }}>عودة</option>
+                                                <option value="go" {{ old('type', $trip->type) === 'go' ? 'selected' : '' }}>ذهاب</option>
+                                                <option value="back" {{ old('type', $trip->type) === 'back' ? 'selected' : '' }}>عودة</option>
                                             </select>
                                             @error('type')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -75,7 +66,7 @@
                                             <select id="path_id" name="path_id" class="form-control" required>
                                                 <option value="" disabled>اختر المسار</option>
                                                 @foreach($paths as $path)
-                                                    <option value="{{ $path->id }}" {{ $trip->path_id == $path->id ? 'selected' : '' }}>{{ $path->name }}</option>
+                                                    <option value="{{ $path->id }}" {{ old('path_id', $trip->path_id) == $path->id ? 'selected' : '' }}>{{ $path->name }}</option>
                                                 @endforeach
                                             </select>
                                             @error('path_id')
@@ -89,7 +80,7 @@
                                             <select id="bus_id" name="bus_id" class="form-control" required>
                                                 <option value="" disabled>اختر الباص</option>
                                                 @foreach($buses as $bus)
-                                                    <option value="{{ $bus->id }}" {{ $trip->bus_id == $bus->id ? 'selected' : '' }}>{{ $bus->name }}</option>
+                                                    <option value="{{ $bus->id }}" data-seats="{{ $bus->number_of_seats }}" {{ old('bus_id', $trip->bus_id) == $bus->id ? 'selected' : '' }}>{{ $bus->name }} ({{ $bus->number_of_seats }} seats)</option>
                                                 @endforeach
                                             </select>
                                             @error('bus_id')
@@ -101,9 +92,9 @@
                                             <label for="level">المرحلة المدرسية</label>
                                             <select id="level" name="level" class="form-control" required>
                                                 <option value="" disabled >اختر المرحلة المدرسية</option>
-                                                <option value="primary" {{ $trip->name === 'primary' ? 'selected' : '' }}>ابتدائي</option>
-                                                <option value="mid" {{ $trip->name === 'mid' ? 'selected' : '' }}>إعدادي</option>
-                                                <option value="secoundary" {{ $trip->name === 'secoundary' ? 'selected' : '' }}>ثانوي</option>
+                                                <option value="primary" {{ old('level', $trip->level) === 'primary' ? 'selected' : '' }}>ابتدائي</option>
+                                                <option value="mid" {{ old('level', $trip->level) === 'mid' ? 'selected' : '' }}>إعدادي</option>
+                                                <option value="secoundary" {{ old('level', $trip->level) === 'secoundary' ? 'selected' : '' }}>ثانوي</option>
                                             </select>
                                             @error('level')
                                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -129,44 +120,54 @@
                                         <!-- Students Field -->
                                         <div class="mb-3">
                                             <label for="students">الطلاب</label>
-                                            <select id="students" name="students[]" class="form-control select2" multiple="multiple" required>
+                                            <select id="students" name="students[]" class="form-control select2 @error('students') is-invalid @enderror" multiple="multiple" required>
                                                 @foreach($students as $student)
-                                                    <option value="{{ $student->id }}" {{ in_array($student->id, $trip->students->pluck('id')->toArray()) ? 'selected' : '' }}>{{ $student->name }}</option>
+                                                    <option value="{{ $student->id }}" {{ in_array((string) $student->id, array_map('strval', (array) old('students', $trip->students->pluck('id')->toArray())), true) ? 'selected' : '' }}>{{ $student->name }}</option>
                                                 @endforeach
                                             </select>
                                             @error('students')
-                                                <div class="text-danger">{{ $message }}</div>
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
                                             @enderror
+                                            @if($errors->has('students.*'))
+                                                <div class="invalid-feedback d-block">{{ $errors->first('students.*') }}</div>
+                                            @endif
+                                            <div id="trip-capacity-help" class="small text-muted mt-1" aria-live="polite"></div>
                                         </div>
 
                                         <!-- Supervisors Field -->
                                         <div class="mb-3">
                                             <label for="supervisors">مشرفيين الباص</label>
-                                            <select id="supervisors" name="supervisors[]" class="form-control select2" multiple="multiple" required>
+                                            <select id="supervisors" name="supervisors[]" class="form-control select2 @error('supervisors') is-invalid @enderror" multiple="multiple" required>
                                                 @foreach($supervisors as $supervisor)
-                                                    <option value="{{ $supervisor->id }}" {{ in_array($supervisor->id, $trip->users->pluck('id')->toArray()) ? 'selected' : '' }}>{{ $supervisor->name }}</option>
+                                                    <option value="{{ $supervisor->id }}" {{ in_array((string) $supervisor->id, array_map('strval', (array) old('supervisors', $trip->users->pluck('id')->toArray())), true) ? 'selected' : '' }}>{{ $supervisor->name }}</option>
                                                 @endforeach
                                             </select>
                                             @error('supervisors')
-                                                <div class="text-danger">{{ $message }}</div>
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
                                             @enderror
+                                            @if($errors->has('supervisors.*'))
+                                                <div class="invalid-feedback d-block">{{ $errors->first('supervisors.*') }}</div>
+                                            @endif
                                         </div>
 
                                         <!-- Drivers Field -->
                                         <div class="mb-3">
                                             <label for="drivers">السائقين</label>
-                                            <select id="drivers" name="drivers[]" class="form-control select2" multiple="multiple" required>
+                                            <select id="drivers" name="drivers[]" class="form-control select2 @error('drivers') is-invalid @enderror" multiple="multiple" required>
                                                 @foreach($drivers as $driver)
-                                                    <option value="{{ $driver->id }}" {{ in_array($driver->id, $trip->drivers->pluck('id')->toArray()) ? 'selected' : '' }}>{{ $driver->name }}</option>
+                                                    <option value="{{ $driver->id }}" {{ in_array((string) $driver->id, array_map('strval', (array) old('drivers', $trip->drivers->pluck('id')->toArray())), true) ? 'selected' : '' }}>{{ $driver->name }}</option>
                                                 @endforeach
                                             </select>
                                             @error('drivers')
-                                                <div class="text-danger">{{ $message }}</div>
+                                                <div class="invalid-feedback d-block">{{ $message }}</div>
                                             @enderror
+                                            @if($errors->has('drivers.*'))
+                                                <div class="invalid-feedback d-block">{{ $errors->first('drivers.*') }}</div>
+                                            @endif
                                         </div>
                                         <div class="d-flex justify-content-end mt-4">
                                             <button type="submit" class="btn btn-primary">تعديل الرحلة</button>
-                                            <a href="{{ route('path.index') }}" class="btn btn-secondary" style="margin-right: 10px;">العودة</a>
+                                            <a href="{{ route('trip.index') }}" class="btn btn-secondary" style="margin-right: 10px;">العودة</a>
                                         </div>
                                     </form>
 						        </div>
@@ -185,4 +186,24 @@
 <!-- Internal Select2.min js -->
 <script src="{{URL::asset('assets/plugins/select2/js/select2.min.js')}}"></script>
 <script src="{{URL::asset('assets/js/select2.js')}}"></script>
+<script>
+    $(function () {
+        function updateTripCapacityHint() {
+            const seats = Number($('#bus_id option:selected').data('seats'));
+            const selected = ($('#students').val() || []).length;
+            const help = $('#trip-capacity-help');
+
+            if (!seats) {
+                help.text('Select a bus to see its available capacity.').removeClass('text-danger');
+                return;
+            }
+
+            help.text(`Selected students: ${selected} / ${seats}`)
+                .toggleClass('text-danger', selected > seats);
+        }
+
+        $('#bus_id, #students').on('change', updateTripCapacityHint);
+        updateTripCapacityHint();
+    });
+</script>
 @endsection
