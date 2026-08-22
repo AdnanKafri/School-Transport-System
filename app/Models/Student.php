@@ -47,4 +47,9 @@ class Student extends Model
 
         return $this->hasMany(Transport::class);
     }
+
+    public function checkouts (){
+
+        return $this->hasMany(Checkout::class);
+    }
 }

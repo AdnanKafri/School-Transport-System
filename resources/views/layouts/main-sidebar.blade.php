@@ -151,6 +151,7 @@
                 <ul class="slide-menu">
                     @can('checkout management')
                     <li><a class="slide-item" href="{{ url('/' . $page='checkout') }}">التفقد اليومي</a></li>
+                    <li><a class="slide-item" href="{{ url('/' . $page='custom-attendance') }}">تفقد مخصص</a></li>
                     @endcan
                 </ul>
             </li>

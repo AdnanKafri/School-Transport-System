@@ -17,6 +17,7 @@ use App\Http\Controllers\BladeController\CheckOutController;
 use App\Http\Controllers\BladeController\EmployeeController;
 use App\Http\Controllers\BladeController\TransportController;
 use App\Http\Controllers\BladeController\StudentTransferController;
+use App\Http\Controllers\BladeController\CustomAttendanceController;
 use \App\Http\Controllers\BladeController\TripTrackController;
 
 /*
@@ -94,6 +95,12 @@ Route::group(['middleware' => ['auth']], function () {
 
     Route::resource('checkout', CheckOutController::class);
     Route::get('show_checkout/{student_id}', [CheckOutController::class, 'show_checkout'])->name('show_checkout');
+
+    Route::prefix('custom-attendance')->name('custom-attendance.')->group(function () {
+        Route::get('/', [CustomAttendanceController::class, 'index'])->name('index');
+        Route::get('students', [CustomAttendanceController::class, 'students'])->name('students');
+        Route::get('history', [CustomAttendanceController::class, 'history'])->name('history');
+    });
 
     Route::resource('roles', RoleController::class);
 
