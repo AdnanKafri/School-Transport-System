@@ -23,7 +23,7 @@ class viewTripResources extends JsonResource
             'trip status' => $this->status == 0 ? 'منتهية' : 'جارية',
             'trip start_date' =>  $this->formatTimeToArabic($this->start_date),
             'trip end_date' => $this->formatTimeToArabic($this->end_date),
-            'the number of students' => $this->students->count(),
+            'the number of students' => $this->currentStudents()->count(),
             'supervisors' => UserResources::collection($this->whenLoaded('users')),
             'drivers' => DriverResources::collection($this->whenLoaded('drivers')),
             'trip path' => $this->path->name,

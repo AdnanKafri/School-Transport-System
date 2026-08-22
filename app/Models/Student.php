@@ -32,6 +32,17 @@ class Student extends Model
         return $this->belongsToMany(Trip::class)->withPivot('status')->withPivot('time_arrive');
     }
 
+    /**
+     * The student's operational assignments. A Moved_to pivot is retained as
+     * transfer history and must not be presented as the student's current trip.
+     */
+    public function currentTrips (){
+
+        return $this->trips()
+            ->wherePivotNull('deleted_at')
+            ->wherePivotIn('status', ['attendee', 'absent', 'Transferred_from']);
+    }
+
     public function transports (){
 
         return $this->hasMany(Transport::class);

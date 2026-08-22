@@ -80,7 +80,7 @@ class StationService {
     public function student_station($student_id){
         try {
             $student = Student::find($student_id);
-            $trip = $student->trips->where('status',1)->first();
+            $trip = $student->currentTrips()->where('trips.status', 1)->first();
             $trip->load('path.stations');
             return $trip;
         } catch (\Throwable $th) { Log::error($th->getMessage()); return $this->failed_Response($th->getMessage(), 400);}

@@ -121,8 +121,7 @@ public function create_Checkout($data) {
     {
         try
         { 
-             $trip = Trip::findOrFail($trip_id);
-            $trip->with('students')->get();
+             $trip = Trip::with('currentStudents')->findOrFail($trip_id);
             return $trip;
         }
         catch(\Exception $e)

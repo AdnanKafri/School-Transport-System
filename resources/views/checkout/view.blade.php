@@ -88,7 +88,7 @@
 							</tr>
 						</thead>
 						<tbody>
-							@foreach($trip->students as $student)
+							@foreach($trip->currentStudents as $student)
                                 <tr>
                                     <td class="text-center">{{ $loop->iteration }}</td>
                                     <td>{{ $student->name }}</td>

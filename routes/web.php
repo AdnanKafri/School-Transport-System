@@ -16,6 +16,7 @@ use App\Http\Controllers\BladeController\StudentController;
 use App\Http\Controllers\BladeController\CheckOutController;
 use App\Http\Controllers\BladeController\EmployeeController;
 use App\Http\Controllers\BladeController\TransportController;
+use App\Http\Controllers\BladeController\StudentTransferController;
 use \App\Http\Controllers\BladeController\TripTrackController;
 
 /*
@@ -105,6 +106,13 @@ Route::group(['middleware' => ['auth']], function () {
     Route::post('update_student_status_transport/{student_id}', [TransportController::class, 'store'])->name('update_student_status_transport');
     Route::get('transport', [TransportController::class, 'index'])->name('transport');
     Route::delete('destroy_transport/{transport_id}', [TransportController::class, 'destroy'])->name('destroy_transport');
+
+    Route::prefix('student-transfers')->name('student-transfers.')->group(function () {
+        Route::get('/', [StudentTransferController::class, 'index'])->name('index');
+        Route::get('students', [StudentTransferController::class, 'students'])->name('students');
+        Route::get('trips', [StudentTransferController::class, 'trips'])->name('trips');
+        Route::post('/', [StudentTransferController::class, 'store'])->name('store');
+    });
 
     Route::get('/trip-tracks/{trip}/map',[TripTrackController::class,'showMap'])->middleware('role:Admin')->name('trip_tracks_map');
     Route::get('/trip-tracks/{trip}',[TripTrackController::class,'show'])->middleware('role:Admin');

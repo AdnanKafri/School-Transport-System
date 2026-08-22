@@ -58,7 +58,7 @@ class TransportController extends Controller
                 return redirect()->back()->withErrors(['error' => 'لا يمكنك نقل الطالب إذا كانت الرحلة جارية.']);
             }
 
-            if (count($trip->students)+1 > $trip->bus->number_of_seats) {
+            if ($trip->currentStudents()->count() + 1 > $trip->bus->number_of_seats) {
                 return redirect()->back()->withErrors(['error' => 'لا يوجد مكان فارغ ضمن هذه الرحلة']);
             }
 

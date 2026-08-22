@@ -94,7 +94,7 @@ class TripController extends Controller
     * method header trip to edit page
     */
     public function edit($trip_id){
-        $trip = Trip::with(['students', 'users', 'drivers'])->findOrFail($trip_id);
+        $trip = Trip::with(['currentStudents', 'users', 'drivers'])->findOrFail($trip_id);
         $paths = Path::all();
         $buses = Bus::all();
         $drivers = Driver::all();
@@ -191,8 +191,8 @@ class TripController extends Controller
     public function all_student_trip($trip_id)
     {
         $Trip = $this->Tripservices->all_student_trip($trip_id);
-        $trips = Trip::where('name','delivery')->get();
-        return view('trips.students', compact('Trip','trips'));
+        $trips = Trip::with('path')->where('name', 'delivery')->get();
+        return view('trips.students', compact('Trip', 'trips'));
     }  
     //========================================================================================================================
         /**

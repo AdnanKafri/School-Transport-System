@@ -110,9 +110,11 @@ class StudentService
     {
         try
         {
-            $tripIds = StudentTrip::where('student_id', $student_id)->pluck('trip_id');
-            $trips = Trip::whereIn('id', $tripIds)->get();
-            return $trips;
+            $student = Student::findOrFail($student_id);
+
+            return $student->currentTrips()
+                ->with(['path', 'bus'])
+                ->get();
         }
         catch(\Exception $e)
         {

@@ -121,7 +121,7 @@ class TripController extends Controller
     {
         //$Trip = $this->Tripservices->details_Trip($Trip_id);
         $Trip = Trip::find($Trip_id);
-        $Trip->load('students', 'users', 'drivers', 'path.stations');
+        $Trip->load('currentStudents', 'users', 'drivers', 'path.stations');
 
         return $this->success_Response(new detailsTripResources($Trip), "تمت عملية عرض الرحلة بنجاح", 200);
     }

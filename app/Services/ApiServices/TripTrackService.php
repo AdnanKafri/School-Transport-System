@@ -41,7 +41,7 @@ class TripTrackService
     {
         try {
             $student = Student::find($student_id);
-            $trip = $student->trips->where('status', 1)->first();
+            $trip = $student->currentTrips()->where('trips.status', 1)->first();
             if (!$trip) {
                 throw new \Exception('لا يوجد رحلة جارية للطالب حالياً');
             }

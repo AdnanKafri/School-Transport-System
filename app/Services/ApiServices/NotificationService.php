@@ -23,7 +23,7 @@ class NotificationService
     public function tripNotification(Trip $trip)
     {
         try {
-            $users = $trip->students()
+            $users = $trip->currentStudents()
                 ->wherePivotIn('status', ['attendee', 'Transferred_from'])
                 ->with('user')
                 ->get()->pluck('user')->unique();

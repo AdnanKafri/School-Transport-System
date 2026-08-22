@@ -24,13 +24,15 @@ class detailsTripResources extends JsonResource
             'trip status' => $this->status == 0 ? 'منتهية' : 'جارية',
             'trip start_date' =>  $this->formatTimeToArabic($this->start_date),
             'trip end_date' => $this->formatTimeToArabic($this->end_date),
-            'the number of students' => $this->students->count(),
+            'the number of students' => $this->currentStudents()->count(),
             'supervisors' => UserResources::collection($this->whenLoaded('users')),
             'drivers' => DriverResources::collection($this->whenLoaded('drivers')),
             'trip stations' => $this->formatStations(),
             'students' => StudentResources::collection(
-                $this->whenLoaded('students')->filter(function ($student) {
-                    return $student->user_id === Auth::id();
+                $this->whenLoaded('currentStudents', function () {
+                    return $this->currentStudents->filter(function ($student) {
+                        return $student->user_id === Auth::id();
+                    });
                 })
             ),
         ];

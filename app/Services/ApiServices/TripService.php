@@ -59,7 +59,7 @@ class TripService
                 throw new \Exception('Trip not found');
             }
 
-            $Trip->load('students', 'users', 'drivers', 'path.stations');
+            $Trip->load('currentStudents', 'users', 'drivers', 'path.stations');
 
             return $Trip;
         } catch (\Exception $e) {
@@ -96,7 +96,7 @@ class TripService
                 }
             } else {
                 $studentsTrips = $user->students->flatMap(function ($student) {
-                    return $student->trips;
+                    return $student->currentTrips;
                 });
 
                 $Trip = $studentsTrips
@@ -139,14 +139,12 @@ class TripService
             $Trip->status = $Trip->status == 1 ? 0 : 1;
 
             if ($Trip->status == 0) {
-                // تحديث حالة الطلاب المرتبطين بالرحلة
-                $students = $Trip->students()->wherePivotIn('status', ['absent', 'Moved_to'])->get();
+                // Keep transfer-out rows as history. A transferred-in student
+                // becomes a normal current assignment when the trip ends.
+                $students = $Trip->currentStudents()->wherePivotIn('status', ['absent', 'Transferred_from'])->get();
                 foreach ($students as $student) {
-                    $Trip->students()->updateExistingPivot($student->id, ['status' => 'attendee']);
+                    $Trip->currentStudents()->updateExistingPivot($student->id, ['status' => 'attendee']);
                 }
-
-                // حذف الطلاب المرتبطين بالرحلة مع حالة نقل
-                $Trip->students()->wherePivot('status', 'Transferred_from')->detach();
 
                 // تحديث حالة المحطات إلى 0
                 $Trip->path->stations()->update(['status' => 0]);
@@ -154,7 +152,7 @@ class TripService
                 (new NotificationService())->tripNotification($Trip);
                 
                 //ارسال اشعار الفايربيز
-                $users = $Trip->students()
+                $users = $Trip->currentStudents()
                               ->wherePivotIn('status', ['attendee', 'Transferred_from'])
                               ->with('user')
                               ->get()->pluck('user')->filter();
@@ -191,7 +189,7 @@ class TripService
                 
                 
                 //ارسال إشعار الفايربيز
-                $users = $Trip->students()
+                $users = $Trip->currentStudents()
                               ->wherePivotIn('status', ['attendee', 'Transferred_from'])
                               ->with('user')
                               ->get()->pluck('user')->filter();
@@ -231,7 +229,7 @@ class TripService
     {
         try {
             $trip = Trip::findOrFail($trip_id);
-            $trip->load(['students' => function ($query) {
+            $trip->load(['currentStudents' => function ($query) {
                 $query->orderBy('student_trip.time_arrive', 'asc');
             }]);
 
@@ -247,9 +245,7 @@ class TripService
     public function all_student_Back_trip($trip_id)
     {
         try {
-            $trip = Trip::with(['students' => function ($query) {
-                $query->wherePivotIn('status', ['attendee', 'Transferred_from']);
-            }])->findOrFail($trip_id);
+            $trip = Trip::with('currentStudents')->findOrFail($trip_id);
             return $trip;
 
         } catch (\Throwable $th) {
@@ -266,7 +262,7 @@ class TripService
     public function details_Trip($Trip_id) {
         try {
             $Trip = Trip::find($Trip_id);
-            $Trip->load('students','users','drivers','path.stations');
+            $Trip->load('currentStudents','users','drivers','path.stations');
 
             return $Trip;
         } catch (\Throwable $th) { Log::error($th->getMessage()); return $this->failed_Response('Something went wrong with show Trip', 400);}
@@ -275,7 +271,11 @@ class TripService
     public function update_student_status($request,$student_id,$trip_id)
     {
         try {
-            $student = StudentTrip::where('student_id',$student_id)->where('trip_id',$trip_id)->first();
+            $student = StudentTrip::where('student_id',$student_id)
+                ->where('trip_id',$trip_id)
+                ->whereNull('deleted_at')
+                ->whereIn('status', ['attendee', 'absent', 'Transferred_from'])
+                ->first();
 
             $user = Auth::user();
             $trip = Trip::where('id',$student->trip_id)->first();

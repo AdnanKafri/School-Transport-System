@@ -4,7 +4,6 @@
 <link href="{{URL::asset('assets/plugins/datatable/css/dataTables.bootstrap4.min.css')}}" rel="stylesheet" />
 <link href="{{URL::asset('assets/plugins/datatable/css/buttons.bootstrap4.min.css')}}" rel="stylesheet">
 <link href="{{URL::asset('assets/plugins/datatable/css/responsive.bootstrap4.min.css')}}" rel="stylesheet" />
-<link href="{{URL::asset('assets/plugins/select2/css/select2.min.css')}}" rel="stylesheet">
 <style>
     .trip-select, .stations-select {
         width: 150px;
@@ -62,7 +61,7 @@
         <div class="card mg-b-20">
             <div class="card-header pb-2 d-flex justify-content-between align-items-center bg-light">
                 <h4 class="card-title mb-0">👨‍🎓 جدول طلاب الرحلة</h4>
-                <span class="text-muted small">عدد الطلاب: {{ $Trip->students->count() }}</span>
+                <span class="text-muted small">عدد الطلاب: {{ $Trip->currentStudents->count() }}</span>
             </div>
 
             <div class="card-body">
@@ -79,7 +78,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($Trip->students as $student)
+                            @foreach($Trip->currentStudents as $student)
                                 <tr>
                                     <td class="text-center">{{ $loop->iteration }}</td>
                                     <td>{{ $student->name }}</td>
@@ -158,7 +157,6 @@
 <script src="{{URL::asset('assets/plugins/datatable/js/buttons.colVis.min.js')}}"></script>
 <script src="{{URL::asset('assets/js/table-data.js')}}"></script>
 <script src="{{URL::asset('assets/js/modal.js')}}"></script>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script>
 $(document).ready(function () {
     $('.trip-select').change(function () {

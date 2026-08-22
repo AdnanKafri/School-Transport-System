@@ -122,7 +122,7 @@
                                             <label for="students">الطلاب</label>
                                             <select id="students" name="students[]" class="form-control select2 @error('students') is-invalid @enderror" multiple="multiple" required>
                                                 @foreach($students as $student)
-                                                    <option value="{{ $student->id }}" {{ in_array((string) $student->id, array_map('strval', (array) old('students', $trip->students->pluck('id')->toArray())), true) ? 'selected' : '' }}>{{ $student->name }}</option>
+                                                    <option value="{{ $student->id }}" {{ in_array((string) $student->id, array_map('strval', (array) old('students', $trip->currentStudents->pluck('id')->toArray())), true) ? 'selected' : '' }}>{{ $student->name }}</option>
                                                 @endforeach
                                             </select>
                                             @error('students')

@@ -18,9 +18,11 @@ class StudentService {
     {
         try
         {
-            $tripIds = StudentTrip::where('student_id', $student_id)->pluck('trip_id');
-            $trips = Trip::whereIn('id', $tripIds)->orderBy('start_date', 'asc')->get();
-            return $trips;
+            $student = Student::findOrFail($student_id);
+
+            return $student->currentTrips()
+                ->orderBy('trips.start_date', 'asc')
+                ->get();
         }
         catch(\Exception $e)
         {
@@ -46,7 +48,7 @@ class StudentService {
             }
 
             // التحقق من عدد المقاعد المتاحة في الحافلة
-            if (count($trip->students) + count($students) > $trip->bus->number_of_seats) {
+            if ($trip->currentStudents()->count() + count($students) > $trip->bus->number_of_seats) {
                 throw new \Exception( 'لا يوجد مكان فارغ ضمن هذه الرحلة', 400);
             }
 

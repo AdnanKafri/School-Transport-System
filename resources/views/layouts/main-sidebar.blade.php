@@ -125,6 +125,15 @@
             </li>
             @endcan
 
+            @if(Auth::user()->hasRole('Admin') && Auth::user()->can('update student status transport'))
+            <li class="slide">
+                <a class="side-menu__item" href="{{ route('student-transfers.index') }}">
+                    <i class='bx bx-transfer-alt' style="color: #2563eb; font-size: 1.5rem; margin-left: 10px;"></i>
+                    <span class="side-menu__label">نقل الطلاب</span>
+                </a>
+            </li>
+            @endif
+
             <li class="slide">
                 <a class="side-menu__item" data-toggle="slide" href="{{ url('/' . $page='#') }}">
                     <i class='bx bxs-file' style="color: #1a56a7; font-size: 1.5rem; margin-left: 10px;"></i>

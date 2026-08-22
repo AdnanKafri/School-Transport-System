@@ -48,6 +48,17 @@ class Trip extends Model
         return $this->belongsToMany(Student::class) ->withPivot('status')->withPivot('time_arrive')->withTrashed();
     }
 
+    /**
+     * Students currently assigned to this trip.
+     * The raw students relation remains available for history/API use.
+     */
+    public function currentStudents (){
+
+        return $this->students()
+            ->wherePivotNull('deleted_at')
+            ->wherePivotIn('status', ['attendee', 'absent', 'Transferred_from']);
+    }
+
     public function users (){
 
         return $this->belongsToMany(User::class)->withTrashed();
