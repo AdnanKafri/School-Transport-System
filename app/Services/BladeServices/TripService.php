@@ -802,8 +802,9 @@ class TripService {
                 $message = 'تم نقل الطالب ' . $student->name . ' بنجاح.';
                 $title = 'نقل الطالب';
 
-                if (optional($student->user)->fcm_token) {
-                    $this->fcmService->sendNotification([$student->user->fcm_token], $title, $message);
+                $guardian = $student->user;
+                if ($guardian && !$guardian->trashed() && $guardian->fcm_token) {
+                    $this->fcmService->sendNotification([$guardian->fcm_token], $title, $message);
                 }
 
                 (new NotificationService())->studentNotification($student, $message, $title);
@@ -872,10 +873,15 @@ class TripService {
             $message = "تمت عملية نقل الطالب ".$student->name." بنجاح.";
             $title = "نقل الطالب";
 
-            $to = [$student->user->fcm_token];
+            $guardian = $student->user;
+            $to = $guardian && !$guardian->trashed() && $guardian->fcm_token
+                ? [$guardian->fcm_token]
+                : [];
             $body = "تمت عملية نقل الطالب ".$student->name." بنجاح.";
 
-            $this->fcmService->sendNotification($to, $title, $body);
+            if ($to) {
+                $this->fcmService->sendNotification($to, $title, $body);
+            }
 
             (new NotificationService())->studentNotification($student,$message,$title);
             return true;

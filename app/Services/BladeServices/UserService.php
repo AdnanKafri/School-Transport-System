@@ -91,7 +91,9 @@ class UserService {
              if ($user->role == 'admin') {
                 throw new \Exception('لا يمكنك إجراء حذف على حساب الأدمن');
             }
-            $user->students()->delete();
+            if ($user->role === 'parent' && $user->students()->exists()) {
+                throw new \Exception('لا يمكن تعطيل حساب ولي الأمر قبل معالجة الطلاب المرتبطين به.');
+            }
             $user->delete();
             return true;
         } catch (\Exception $e) {

@@ -7,6 +7,8 @@ use App\Models\Student;
 use App\Models\Trip;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Auth\Access\AuthorizationException;
 
 class TripTrackService
 {
@@ -41,6 +43,12 @@ class TripTrackService
     {
         try {
             $student = Student::find($student_id);
+            if (!$student) {
+                throw new \Exception('الطالب غير موجود.');
+            }
+            if (Auth::user()->role === 'parent' && (int) $student->user_id !== (int) Auth::id()) {
+                throw new AuthorizationException('لا يملك ولي الأمر صلاحية تتبع هذا الطالب.');
+            }
             $trip = $student->currentTrips()->where('trips.status', 1)->first();
             if (!$trip) {
                 throw new \Exception('لا يوجد رحلة جارية للطالب حالياً');

@@ -5,11 +5,13 @@ namespace App\Services\ApiServices;
 use Carbon\Carbon;
 use App\Models\Trip;
 use App\Models\StudentTrip;
+use App\Models\Student;
 use App\Models\User;
 use App\Services\ApiServices\FcmService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Auth\Access\AuthorizationException;
 use App\Http\Traits\ApiResponseTrait;
 use App\Http\Traits\AllStudentsByTripTrait;
 
@@ -277,8 +279,17 @@ class TripService
                 ->whereIn('status', ['attendee', 'absent', 'Transferred_from'])
                 ->first();
 
+            if (!$student) {
+                throw new \Exception('الطالب غير مرتبط بهذه الرحلة حالياً.');
+            }
+
             $user = Auth::user();
             $trip = Trip::where('id',$student->trip_id)->first();
+
+            $studentModel = Student::findOrFail($student_id);
+            if ($user->role === 'parent' && (int) $studentModel->user_id !== (int) $user->id) {
+                throw new AuthorizationException('لا يملك ولي الأمر صلاحية تعديل هذا الطالب.');
+            }
 
             if($user->role == 'parent' && $trip->status == 1 ){
                 throw new \Exception( 'لا يمكنك تعديل حالة الطالب في حال كانت الرحلة حاليا جارية');

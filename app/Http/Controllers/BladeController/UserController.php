@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Log;
 use App\Http\Traits\UserManagementTrait;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 
 class UserController extends Controller
@@ -26,9 +28,9 @@ class UserController extends Controller
         $this->middleware(['role:Admin', 'permission:update user'])->only(['edit', 'update']);
         $this->middleware(['role:Admin', 'permission:update user'])->only('resetPassword');
         $this->middleware(['role:Admin', 'permission:destroy user'])->only('destroy');
-        // $this->middleware(['role:Admin', 'permission:trashed user management'])->only('all_trashed_user');
-        // $this->middleware(['role:Admin', 'permission:restore user'])->only('restore');
-        // $this->middleware(['role:Admin', 'permission:forceDelete user'])->only('forceDelete');
+        $this->middleware(['role:Admin', 'permission:destroy user'])->only([
+            'all_trushed_user', 'restore', 'forceDelete', 'reassignStudentsAndDelete', 'deleteStudentsAndDeactivate',
+        ]);
     }
 
 //========================================================================================================================
@@ -37,7 +39,15 @@ class UserController extends Controller
     {
         try {
             $users = $this->getAllUsers();
-            return view('users.view', compact('users'));
+            $guardians = User::where('role', 'parent')
+                ->select(['id', 'name', 'email'])
+                ->orderBy('name')
+                ->get();
+            $deletionReviewUser = session('deletion_review_user_id')
+                ? User::with('students')->find(session('deletion_review_user_id'))
+                : null;
+
+            return view('users.view', compact('users', 'guardians', 'deletionReviewUser'));
         } catch (\Throwable $th) {
             Log::error($th);
             return redirect()->back()->with('error', $th->getMessage());
@@ -107,11 +117,101 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         try {
-            $this->deleteUser($id);
+            $result = $this->deleteUser($id);
+            if ($result['blocked'] ?? false) {
+                return redirect()->route('users.index')
+                    ->with('deletion_review_user_id', $result['user_id'])
+                    ->with('error', 'لا يمكن تعطيل حساب ولي الأمر قبل معالجة الطلاب المرتبطين به. اختر ولي أمر بديلاً لإعادة إسنادهم.');
+            }
+
             return redirect()->route('users.index')->with('success', 'User deleted successfully');
         } catch (\Throwable $th) {
             Log::error($th);
             return redirect()->back()->with('error', $th->getMessage());
+        }
+    }
+
+    public function reassignStudentsAndDelete(Request $request, string $id)
+    {
+        $reviewData = ['deletion_review_user_id' => $id];
+
+        try {
+            $validated = $request->validate([
+                'guardian_id' => [
+                    'required', 'integer',
+                    Rule::exists('users', 'id')->where(function ($query) {
+                        $query->where('role', 'parent')->whereNull('deleted_at');
+                    }),
+                ],
+                'student_ids' => ['required', 'array', 'min:1'],
+                'student_ids.*' => [
+                    'integer',
+                    Rule::exists('students', 'id')->where(function ($query) {
+                        $query->whereNull('deleted_at');
+                    }),
+                ],
+            ], [
+                'guardian_id.required' => 'يرجى اختيار ولي الأمر البديل.',
+                'guardian_id.exists' => 'ولي الأمر البديل غير صالح أو غير نشط.',
+                'student_ids.required' => 'يرجى تحديد الطلاب المرتبطين بالحساب.',
+                'student_ids.*.exists' => 'أحد الطلاب المحددين غير متاح حالياً.',
+            ]);
+
+            $this->reassignStudentsAndDeleteUser(
+                $id,
+                (int) $validated['guardian_id'],
+                $validated['student_ids']
+            );
+
+            return redirect()->route('users.index')
+                ->with('success', 'تمت إعادة إسناد الطلاب وتعطيل حساب ولي الأمر بنجاح.');
+        } catch (ValidationException $e) {
+            return redirect()->route('users.index')
+                ->withErrors($e->errors())
+                ->withInput()
+                ->with($reviewData);
+        } catch (\Throwable $th) {
+            Log::error($th);
+            return redirect()->route('users.index')
+                ->with('error', $th->getMessage())
+                ->with($reviewData)
+                ->withInput();
+        }
+    }
+
+    public function deleteStudentsAndDeactivate(Request $request, string $id)
+    {
+        $reviewData = ['deletion_review_user_id' => $id];
+
+        try {
+            $validated = $request->validate([
+                'student_ids' => ['required', 'array', 'min:1'],
+                'student_ids.*' => [
+                    'integer',
+                    Rule::exists('students', 'id')->where(function ($query) {
+                        $query->whereNull('deleted_at');
+                    }),
+                ],
+            ], [
+                'student_ids.required' => 'يرجى تحديد جميع الطلاب المرتبطين بالحساب.',
+                'student_ids.*.exists' => 'أحد الطلاب المحددين غير متاح حالياً.',
+            ]);
+
+            $this->softDeleteStudentsAndParent($id, $validated['student_ids']);
+
+            return redirect()->route('users.index')
+                ->with('success', 'تم حذف الطلاب من الاستخدام وتعطيل حساب ولي الأمر مع الحفاظ على السجلات التاريخية.');
+        } catch (ValidationException $e) {
+            return redirect()->route('users.index')
+                ->withErrors($e->errors())
+                ->withInput()
+                ->with($reviewData);
+        } catch (\Throwable $th) {
+            Log::error($th);
+            return redirect()->route('users.index')
+                ->with('error', $th->getMessage())
+                ->with($reviewData)
+                ->withInput();
         }
     }
 
@@ -170,9 +270,14 @@ class UserController extends Controller
      */
     public function forceDelete($user_id)
     {
-        $delete = $this->forceDelete_user($user_id);
+        try {
+            $this->forceDelete_user($user_id);
         session()->flash('success', 'تمت عملية حذف المستخدم بنجاح');
         return redirect()->route('all_trashed_user');
+        } catch (\Throwable $th) {
+            Log::error($th);
+            return redirect()->route('all_trashed_user')->with('error', $th->getMessage());
+        }
     }
 
     //========================================================================================================================

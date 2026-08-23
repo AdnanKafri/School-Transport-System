@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Log;
 use App\Http\Traits\ApiResponseTrait;
 use App\Models\Student;
 use Illuminate\Support\Facades\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Auth\Access\AuthorizationException;
 
 class StationService {
     //trait customize the methods for successful , failed , authentecation responses.
@@ -80,7 +82,16 @@ class StationService {
     public function student_station($student_id){
         try {
             $student = Student::find($student_id);
+            if (!$student) {
+                throw new \Exception('الطالب غير موجود.');
+            }
+            if (Auth::user()->role === 'parent' && (int) $student->user_id !== (int) Auth::id()) {
+                throw new AuthorizationException('لا يملك ولي الأمر صلاحية الوصول إلى محطات هذا الطالب.');
+            }
             $trip = $student->currentTrips()->where('trips.status', 1)->first();
+            if (!$trip) {
+                throw new \Exception('لا توجد رحلة جارية لهذا الطالب.');
+            }
             $trip->load('path.stations');
             return $trip;
         } catch (\Throwable $th) { Log::error($th->getMessage()); return $this->failed_Response($th->getMessage(), 400);}

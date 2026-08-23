@@ -54,6 +54,10 @@ class TransportController extends Controller
 
             $user = Auth::user();
 
+            if ($user->role === 'parent' && (int) $student->user_id !== (int) $user->id) {
+                return redirect()->back()->withErrors(['error' => 'لا يمكنك تقديم طلب نقل لطالب غير مرتبط بحسابك.']);
+            }
+
             if ($user->role === 'parent' && $trip->status === 1) {
                 return redirect()->back()->withErrors(['error' => 'لا يمكنك نقل الطالب إذا كانت الرحلة جارية.']);
             }

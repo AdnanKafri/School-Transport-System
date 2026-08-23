@@ -89,6 +89,8 @@ Route::group(['middleware' => ['auth']], function () {
 
     Route::resource('users', UserController::class);
     Route::post('users/{user_id}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+    Route::post('users/{user_id}/reassign-students-and-delete', [UserController::class, 'reassignStudentsAndDelete'])->name('users.reassign-students-and-delete');
+    Route::post('users/{user_id}/delete-students-and-deactivate', [UserController::class, 'deleteStudentsAndDeactivate'])->name('users.delete-students-and-deactivate');
     Route::get('all_trushed_user',[UserController::class,'all_trushed_user'])->name("all_trashed_user");
     Route::get('restore_user/{user_id}',[UserController::class,'restore'])->name('restore_user');
     Route::delete('forceDelete_user/{user_id}',[UserController::class,'forceDelete'])->name("forceDelete_user");

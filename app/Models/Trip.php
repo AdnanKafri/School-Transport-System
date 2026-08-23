@@ -55,6 +55,7 @@ class Trip extends Model
     public function currentStudents (){
 
         return $this->students()
+            ->whereNull('students.deleted_at')
             ->wherePivotNull('deleted_at')
             ->wherePivotIn('status', ['attendee', 'absent', 'Transferred_from']);
     }

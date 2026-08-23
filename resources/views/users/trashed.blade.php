@@ -114,10 +114,12 @@
                                             <form action="{{ route('forceDelete_user', $user->id) }}" method="POST" class="d-inline-block ms-2" onsubmit="return confirm('هل أنت متأكد من أنك تريد حذف المستخدم نهائيا؟؟');">
                                                 @csrf
                                                 @method('DELETE')
+                                                @if(false)
                                                 <button type="submit" class="btn btn-danger btn-sm">
                                                     <i class="bi bi-trash"></i> حذف المستخدم نهائيا
                                                 </button>
                                             </form>
+                                            @endif
                                         </td>
                                     </tr> 
                                 @empty

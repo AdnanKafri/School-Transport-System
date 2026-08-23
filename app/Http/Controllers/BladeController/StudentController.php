@@ -102,9 +102,13 @@ class StudentController extends Controller
      */
     public function destroy($student_id)
     {
-        $student = $this->studentservices->delete_student($student_id);
+        try {
+            $this->studentservices->delete_student($student_id);
         session()->flash('success', 'تمت عملية إضافة الطالب للأرشيف بنجاح');
         return redirect()->route('student.index');
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', $th->getMessage());
+        }
     }
     //========================================================================================================================
     /**
@@ -137,9 +141,13 @@ class StudentController extends Controller
      */
     public function forceDelete($student_id)
     {
-        $delete = $this->studentservices->forceDelete_student($student_id);
+        try {
+            $this->studentservices->forceDelete_student($student_id);
         session()->flash('success', 'تمت عملية حذف الطالب بنجاح');
         return redirect()->route('all_trashed_student');
+        } catch (\Throwable $th) {
+            return redirect()->route('all_trashed_student')->with('error', $th->getMessage());
+        }
     }
         
     //========================================================================================================================

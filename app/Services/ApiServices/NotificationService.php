@@ -52,7 +52,11 @@ class NotificationService
     public function studentNotification(Student $student, $message,$title)
     {
         try {
-            $student->user->notify(new UserNotification($message,$title));
+            $guardian = $student->user;
+            if (!$guardian || $guardian->trashed()) {
+                return;
+            }
+            $guardian->notify(new UserNotification($message,$title));
         } catch (\Exception $e) {
             Log::error($e->getMessage());
             return $this->failed_Response("لم يتم إرسال الإشعار للمستخدمين بسبب مشكلة ما", 400);

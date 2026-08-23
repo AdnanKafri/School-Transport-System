@@ -119,6 +119,100 @@
 @endif
 <!-- validation  end -->
 
+@if($deletionReviewUser)
+<div class="card border-warning mb-4" id="guardian-deletion-review">
+    <div class="card-header bg-warning text-dark">
+        <h5 class="mb-0">معالجة الطلاب قبل تعطيل حساب ولي الأمر</h5>
+    </div>
+    <div class="card-body" dir="rtl">
+        <p class="mb-3">
+            لا يمكن تعطيل حساب <strong>{{ $deletionReviewUser->name }}</strong> قبل معالجة الطلاب المرتبطين به.
+            يمكنك إعادة إسناد جميع الطلاب إلى ولي أمر نشط مع الحفاظ على أرقامهم وسجل النقل والحضور.
+        </p>
+        <form action="{{ route('users.reassign-students-and-delete', $deletionReviewUser->id) }}" method="POST">
+            @csrf
+            <div class="row align-items-end">
+                <div class="col-lg-5 mb-3">
+                    <label for="replacement-guardian" class="font-weight-bold">ولي الأمر البديل</label>
+                    <select id="replacement-guardian" name="guardian_id" class="form-control select2 @error('guardian_id') is-invalid @enderror" data-placeholder="اختر ولي الأمر البديل" required>
+                        <option value=""></option>
+                        @foreach($guardians as $guardian)
+                            @if($guardian->id !== $deletionReviewUser->id)
+                                <option value="{{ $guardian->id }}" {{ (string) old('guardian_id') === (string) $guardian->id ? 'selected' : '' }}>
+                                    {{ $guardian->name }}{{ $guardian->email ? ' - ' . $guardian->email : '' }}
+                                </option>
+                            @endif
+                        @endforeach
+                    </select>
+                    @error('guardian_id')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                </div>
+                <div class="col-lg-7 mb-3">
+                    <div class="border rounded p-3 bg-light">
+                        <div class="font-weight-bold mb-2">الطلاب المرتبطون بالحساب</div>
+                        @foreach($deletionReviewUser->students as $student)
+                            <label class="d-flex align-items-center mb-2">
+                                <input type="checkbox" name="student_ids[]" value="{{ $student->id }}" class="ml-2" {{ in_array((string) $student->id, array_map('strval', (array) old('student_ids', $deletionReviewUser->students->pluck('id')->all())), true) ? 'checked' : '' }}>
+                                <span>{{ $student->name }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    @error('student_ids')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">
+                <i class="las la-user-check"></i> إعادة إسناد الطلاب وتعطيل الحساب
+            </button>
+        </form>
+
+        <hr class="my-4">
+
+        <div class="border border-danger rounded p-3">
+            <h6 class="text-danger font-weight-bold">حذف الطلاب وتعطيل الحساب</h6>
+            <p class="small mb-3">
+                استخدم هذا الخيار فقط إذا كان الطلاب سيخرجون من الاستخدام نهائياً.
+                سيتم تعطيل الطلاب والحساب فقط، وستبقى سجلات الرحلات والحضور والنقل محفوظة.
+                لا يمكن تنفيذ العملية إذا كان أي طالب مرتبطاً برحلة حالية.
+            </p>
+            <form id="delete-students-and-deactivate-form" action="{{ route('users.delete-students-and-deactivate', $deletionReviewUser->id) }}" method="POST">
+                @csrf
+                @foreach($deletionReviewUser->students as $student)
+                    <input type="hidden" name="student_ids[]" value="{{ $student->id }}">
+                @endforeach
+                <button type="button" class="btn btn-outline-danger" data-toggle="modal" data-target="#confirm-delete-students-modal">
+                    <i class="las la-user-times"></i> حذف الطلاب المرتبطين ثم تعطيل حساب ولي الأمر
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="confirm-delete-students-modal" tabindex="-1" role="dialog" aria-labelledby="confirm-delete-students-title" aria-hidden="true" dir="rtl">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="confirm-delete-students-title">تأكيد حذف الطلاب وتعطيل الحساب</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="إغلاق"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">هل أنت متأكد من متابعة هذه العملية؟</p>
+                <ul class="mb-0">
+                    <li>سيتم إخراج الطلاب المحددين من الاستخدام عبر حذفهم حذفاً منطقياً فقط.</li>
+                    <li>سيتم تعطيل حساب ولي الأمر.</li>
+                    <li>ستبقى الرحلات وسجلات Checkout والحضور والنقل والتاريخ محفوظة.</li>
+                    <li>ستتوقف العملية بالكامل إذا كان أحد الطلاب مرتبطاً برحلة حالية.</li>
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-dismiss="modal">إلغاء</button>
+                <button type="submit" form="delete-students-and-deactivate-form" class="btn btn-danger">
+                    تأكيد الحذف والتعطيل
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+
 
 <!-- row -->
 <div class="row">
@@ -217,6 +311,21 @@
 @endsection
 
 @section('js')
+<script src="{{URL::asset('assets/plugins/select2/js/select2.min.js')}}"></script>
+<script>
+    $(function () {
+        $('#replacement-guardian').select2({
+            width: '100%',
+            dir: 'rtl',
+            allowClear: true,
+            placeholder: $('#replacement-guardian').data('placeholder')
+        });
+
+        @if($deletionReviewUser)
+            document.getElementById('guardian-deletion-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        @endif
+    });
+</script>
 <!-- Internal Data tables -->
 <script src="{{URL::asset('assets/plugins/datatable/js/jquery.dataTables.min.js')}}"></script>
 <script src="{{URL::asset('assets/plugins/datatable/js/dataTables.dataTables.min.js')}}"></script>

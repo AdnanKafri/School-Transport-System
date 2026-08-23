@@ -7,6 +7,7 @@ use App\Models\Student;
 use App\Models\StudentTrip;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class StudentService
 {
@@ -64,6 +65,11 @@ class StudentService
     {
         try {
             $student = Student::findOrFail($student_id);
+
+            if ($student->currentTrips()->exists()) {
+                throw new \Exception('لا يمكن تعطيل الطالب قبل إزالته من الرحلات الحالية حتى لا تتأثر سجلات التشغيل.');
+            }
+
             $student->delete();
             return true;
         } catch (\Exception $e) {
@@ -97,8 +103,19 @@ class StudentService
     public function forceDelete_student($student_id)
     {
         try {
-            $student = Student::onlyTrashed()->findOrFail($student_id);
-            $student->forceDelete();
+            DB::transaction(function () use ($student_id) {
+                $student = Student::onlyTrashed()->lockForUpdate()->findOrFail($student_id);
+                $hasHistory = DB::table('student_trip')->where('student_id', $student->id)->exists()
+                    || DB::table('checkouts')->where('student_id', $student->id)->exists()
+                    || DB::table('transports')->where('student_id', $student->id)->exists();
+
+                if ($hasHistory) {
+                    throw new \Exception('لا يمكن حذف الطالب نهائياً لوجود سجلات رحلات أو حضور أو نقل مرتبطة به.');
+                }
+
+                $student->forceDelete();
+            });
+
             return true;
         } catch (\Exception $e) {
             Log::error('Error force deleting student: ' . $e->getMessage());
